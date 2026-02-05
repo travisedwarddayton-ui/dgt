@@ -1,0 +1,2642 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CAE Calculator - TRA050 Analysis</title>
+    
+    <!-- Chart.js for visualizations -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    
+    <!-- Leaflet.js for maps -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    
+    <!-- Analytics Charts Script -->
+    <script src="/static/analytics_v2_loader_dgt_fixed.js" defer></script>
+    <script src="/static/map_hotfix.js" defer></script>
+    
+    <script>
+        // Mobile redirect - check if on mobile device
+        function isMobileDevice() {
+            return /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent) 
+                   || window.innerWidth <= 768;
+        }
+        
+        // Redirect to mobile version if on mobile
+        if (isMobileDevice() && !window.location.pathname.includes('mobile.html')) {
+            window.location.href = '/mobile.html';
+        }
+    </script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #334155 100%);
+            min-height: 100vh;
+            padding: 20px;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: 
+                radial-gradient(circle at 20% 50%, rgba(59, 130, 246, 0.15) 0%, transparent 50%),
+                radial-gradient(circle at 80% 80%, rgba(168, 85, 247, 0.15) 0%, transparent 50%);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            position: relative;
+            z-index: 1;
+        }
+
+        .header {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            padding: 40px;
+            border-radius: 20px;
+            margin-bottom: 30px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .header h1 {
+            background: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            font-size: 3em;
+            margin-bottom: 15px;
+            font-weight: 700;
+        }
+
+        .header p {
+            color: #666;
+            font-size: 1.1em;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        .stat-card {
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.95) 0%, rgba(255, 255, 255, 0.85) 100%);
+            backdrop-filter: blur(10px);
+            padding: 30px;
+            border-radius: 20px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+            text-align: center;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            transition: all 0.3s ease;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 50px rgba(0, 0, 0, 0.3);
+        }
+
+        .stat-card h3 {
+            color: #64748b;
+            font-size: 0.95em;
+            text-transform: uppercase;
+            margin-bottom: 15px;
+            font-weight: 600;
+            letter-spacing: 1px;
+        }
+
+        .stat-card .value {
+            font-size: 3em;
+            font-weight: 800;
+            background: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .stat-card.success .value {
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .stat-card.warning .value {
+            background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .stat-card.info .value {
+            background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .content-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        .card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            padding: 30px;
+            border-radius: 20px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .card h2 {
+            color: #1e293b;
+            margin-bottom: 25px;
+            padding-bottom: 15px;
+            border-bottom: 3px solid transparent;
+            background: linear-gradient(90deg, #3b82f6, #8b5cf6) left bottom no-repeat;
+            background-size: 100% 3px;
+            font-weight: 700;
+        }
+
+        .vehicle-card {
+            background: linear-gradient(135deg, rgba(249, 250, 251, 0.9) 0%, rgba(255, 255, 255, 0.8) 100%);
+            backdrop-filter: blur(5px);
+            padding: 25px;
+            border-radius: 15px;
+            margin-bottom: 20px;
+            border-left: 5px solid #3b82f6;
+            transition: all 0.3s ease;
+            animation: fadeInUp 0.5s ease-out;
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .vehicle-card:hover {
+            transform: translateX(5px);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
+        }
+
+        .vehicle-card.eligible {
+            border-left-color: #10b981;
+            background: linear-gradient(135deg, rgba(16, 185, 129, 0.05) 0%, rgba(255, 255, 255, 0.8) 100%);
+        }
+
+        .vehicle-card.not-eligible {
+            border-left-color: #ef4444;
+            background: linear-gradient(135deg, rgba(239, 68, 68, 0.05) 0%, rgba(255, 255, 255, 0.8) 100%);
+        }
+
+        .vehicle-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .vehicle-matricula {
+            font-size: 1.3em;
+            font-weight: bold;
+            color: #333;
+        }
+
+        .badge {
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 0.85em;
+            font-weight: bold;
+        }
+
+        .badge.success {
+            background: linear-gradient(135deg, #d1fae5 0%, #a7f3d0 100%);
+            color: #065f46;
+            box-shadow: 0 2px 10px rgba(16, 185, 129, 0.3);
+        }
+
+        .badge.danger {
+            background: linear-gradient(135deg, #fee2e2 0%, #fecaca 100%);
+            color: #991b1b;
+            box-shadow: 0 2px 10px rgba(239, 68, 68, 0.3);
+        }
+
+        .vehicle-info {
+            color: #666;
+            font-size: 0.95em;
+            line-height: 1.6;
+        }
+
+        .vehicle-info strong {
+            color: #333;
+        }
+
+        .cae-value {
+            font-size: 2em;
+            font-weight: 800;
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-top: 15px;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 60px;
+            color: rgba(255, 255, 255, 0.9);
+            font-size: 1.2em;
+            font-weight: 500;
+        }
+
+        .spinner {
+            border: 4px solid rgba(255, 255, 255, 0.2);
+            border-top: 4px solid #3b82f6;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .full-width {
+            grid-column: 1 / -1;
+        }
+
+        .error {
+            background: linear-gradient(135deg, rgba(239, 68, 68, 0.15) 0%, rgba(220, 38, 38, 0.1) 100%);
+            backdrop-filter: blur(5px);
+            color: #991b1b;
+            padding: 20px;
+            border-radius: 15px;
+            margin-bottom: 25px;
+            border: 2px solid rgba(239, 68, 68, 0.3);
+            font-weight: 500;
+        }
+
+        @media (max-width: 768px) {
+            .content-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .header h1 {
+                font-size: 1.8em;
+            }
+
+            .stat-card .value {
+                font-size: 2em;
+            }
+        }
+
+        .refresh-btn {
+            background: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%);
+            color: white;
+            border: none;
+            padding: 12px 28px;
+            border-radius: 12px;
+            cursor: pointer;
+            font-size: 1em;
+            margin-top: 10px;
+            font-weight: 600;
+            box-shadow: 0 4px 15px rgba(59, 130, 246, 0.4);
+            transition: all 0.3s ease;
+        }
+
+        .refresh-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 25px rgba(59, 130, 246, 0.6);
+        }
+
+        .reasons {
+            margin-top: 15px;
+            padding: 15px;
+            background: linear-gradient(135deg, rgba(251, 191, 36, 0.15) 0%, rgba(245, 158, 11, 0.1) 100%);
+            backdrop-filter: blur(5px);
+            border-radius: 12px;
+            font-size: 0.95em;
+            color: #92400e;
+            border: 2px solid rgba(245, 158, 11, 0.3);
+        }
+
+        .disclaimer {
+            background: linear-gradient(135deg, rgba(59, 130, 246, 0.1) 0%, rgba(168, 85, 247, 0.1) 100%);
+            backdrop-filter: blur(10px);
+            padding: 20px 30px;
+            border-radius: 15px;
+            margin-bottom: 25px;
+            border: 2px solid rgba(59, 130, 246, 0.3);
+            font-size: 0.9em;
+            color: rgba(255, 255, 255, 0.95);
+            line-height: 1.6;
+        }
+
+        .disclaimer strong {
+            color: #60a5fa;
+            font-weight: 600;
+        }
+
+        .price-info {
+            background: linear-gradient(135deg, rgba(16, 185, 129, 0.1) 0%, rgba(5, 150, 105, 0.1) 100%);
+            backdrop-filter: blur(5px);
+            padding: 15px;
+            border-radius: 12px;
+            margin-top: 10px;
+            border: 2px solid rgba(16, 185, 129, 0.3);
+            font-size: 0.9em;
+            color: #065f46;
+        }
+
+        .price-range {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 8px;
+            font-size: 0.85em;
+            color: #059669;
+        }
+
+        .whatsapp-section {
+            background: linear-gradient(135deg, #25D366 0%, #128C7E 100%);
+            padding: 40px;
+            border-radius: 20px;
+            margin: 40px 0 20px 0;
+            box-shadow: 0 10px 40px rgba(37, 211, 102, 0.3);
+            text-align: center;
+            border: 2px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .whatsapp-section h3 {
+            color: white;
+            font-size: 1.8em;
+            margin-bottom: 20px;
+            font-weight: 700;
+        }
+
+        .whatsapp-info {
+            background: rgba(255, 255, 255, 0.15);
+            backdrop-filter: blur(10px);
+            padding: 25px;
+            border-radius: 15px;
+            margin-bottom: 25px;
+            color: white;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+        }
+
+        .whatsapp-info .stat-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        .whatsapp-info .stat-item {
+            text-align: center;
+        }
+
+        .whatsapp-info .stat-label {
+            font-size: 0.9em;
+            opacity: 0.9;
+            margin-bottom: 5px;
+        }
+
+        .whatsapp-info .stat-value {
+            font-size: 2em;
+            font-weight: 800;
+            text-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
+        }
+
+        .whatsapp-vehicles {
+            margin-top: 20px;
+            padding-top: 20px;
+            border-top: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .whatsapp-vehicles h4 {
+            margin-bottom: 15px;
+            font-size: 1.1em;
+        }
+
+        .whatsapp-vehicle-item {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 10px 15px;
+            border-radius: 8px;
+            margin-bottom: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .whatsapp-cta-button {
+            background: white;
+            color: #128C7E;
+            border: none;
+            padding: 18px 50px;
+            border-radius: 50px;
+            font-size: 1.3em;
+            font-weight: 700;
+            cursor: pointer;
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.2);
+            transition: all 0.3s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .whatsapp-cta-button:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 12px 35px rgba(0, 0, 0, 0.3);
+            background: #f0f0f0;
+        }
+
+        .whatsapp-cta-button svg {
+            width: 30px;
+            height: 30px;
+            fill: #128C7E;
+        }
+
+        .cae-range {
+            font-size: 0.85em;
+            color: #059669;
+            margin-top: 5px;
+            font-style: italic;
+        }
+
+        .calculation-tooltip {
+            position: relative;
+            display: inline-block;
+            cursor: help;
+            margin-left: 5px;
+        }
+
+        .calculation-tooltip .tooltip-text {
+            visibility: hidden;
+            width: 350px;
+            background-color: rgba(0, 0, 0, 0.95);
+            color: #fff;
+            text-align: left;
+            border-radius: 12px;
+            padding: 15px;
+            position: absolute;
+            z-index: 1000;
+            bottom: 125%;
+            left: 50%;
+            margin-left: -175px;
+            opacity: 0;
+            transition: opacity 0.3s;
+            font-size: 0.85em;
+            line-height: 1.6;
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.5);
+        }
+
+        .calculation-tooltip:hover .tooltip-text {
+            visibility: visible;
+            opacity: 1;
+        }
+
+        .calc-tooltip {
+            position: relative;
+            display: inline-block;
+            cursor: help;
+            font-size: 0.7em;
+            color: #3b82f6;
+            margin-left: 8px;
+        }
+
+        .calc-tooltip .tooltip-content {
+            visibility: hidden;
+            width: 320px;
+            background: linear-gradient(135deg, rgba(0, 0, 0, 0.98) 0%, rgba(30, 41, 59, 0.98) 100%);
+            color: #fff;
+            text-align: left;
+            border-radius: 12px;
+            padding: 15px;
+            position: absolute;
+            z-index: 1000;
+            bottom: 150%;
+            left: 50%;
+            margin-left: -160px;
+            opacity: 0;
+            transition: all 0.3s ease;
+            font-size: 1em;
+            line-height: 1.6;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.6);
+            border: 1px solid rgba(59, 130, 246, 0.3);
+        }
+
+        .calc-tooltip:hover .tooltip-content {
+            visibility: visible;
+            opacity: 1;
+        }
+
+        .formula-box {
+            background: rgba(59, 130, 246, 0.1);
+            padding: 10px;
+            border-radius: 8px;
+            margin-top: 10px;
+            border-left: 3px solid #3b82f6;
+            font-family: 'Courier New', monospace;
+            font-size: 0.9em;
+        }
+
+        .price-disclaimer {
+            background: linear-gradient(135deg, rgba(251, 191, 36, 0.25) 0%, rgba(245, 158, 11, 0.25) 100%);
+            padding: 15px 20px;
+            border-radius: 12px;
+            margin-top: 10px;
+            font-size: 0.9em;
+            color: #ffffff;
+            border: 2px solid rgba(251, 191, 36, 0.5);
+            line-height: 1.6;
+        }
+
+        .cta-buttons {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+            flex-wrap: wrap;
+        }
+
+        .cta-btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 0.9em;
+            font-weight: 600;
+            transition: all 0.3s;
+            text-decoration: none;
+            display: inline-block;
+        }
+
+        .cta-btn-primary {
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            color: white;
+            box-shadow: 0 4px 15px rgba(16, 185, 129, 0.4);
+        }
+
+        .cta-btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(16, 185, 129, 0.6);
+        }
+
+        .cta-btn-secondary {
+            background: rgba(59, 130, 246, 0.1);
+            color: #3b82f6;
+            border: 2px solid #3b82f6;
+        }
+
+        .cta-btn-secondary:hover {
+            background: rgba(59, 130, 246, 0.2);
+        }
+
+        .filter-sort-bar {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            padding: 20px;
+            border-radius: 15px;
+            margin-bottom: 20px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
+            display: flex;
+            gap: 15px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .filter-sort-bar label {
+            font-weight: 600;
+            color: #1e293b;
+            margin-right: 8px;
+        }
+
+        .filter-sort-bar select {
+            padding: 8px 15px;
+            border-radius: 8px;
+            border: 2px solid #cbd5e1;
+            background: white;
+            color: #1e293b;
+            font-size: 0.95em;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .filter-sort-bar select:hover {
+            border-color: #3b82f6;
+            background: #f8fafc;
+        }
+
+        .export-section {
+            text-align: center;
+            margin: 20px 0;
+        }
+
+        .export-btn {
+            padding: 12px 30px;
+            margin: 0 10px;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 1em;
+            font-weight: 600;
+            transition: all 0.3s;
+            background: linear-gradient(135deg, #8b5cf6 0%, #7c3aed 100%);
+            color: white;
+            box-shadow: 0 4px 15px rgba(139, 92, 246, 0.4);
+        }
+
+        .export-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(139, 92, 246, 0.6);
+        }
+
+        /* Tab Navigation Styles */
+        .tab-navigation {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            border-bottom: 2px solid #e5e7eb;
+        }
+
+        .tab-btn {
+            padding: 15px 30px;
+            border: none;
+            border-bottom: 3px solid transparent;
+            background: transparent;
+            cursor: pointer;
+            font-size: 1em;
+            font-weight: 600;
+            color: #64748b;
+            transition: all 0.3s ease;
+            position: relative;
+            top: 2px;
+        }
+
+        .tab-btn:hover {
+            color: #3b82f6;
+            background: rgba(59, 130, 246, 0.05);
+        }
+
+        .tab-btn.active {
+            color: #3b82f6;
+            border-bottom-color: #3b82f6;
+            background: rgba(59, 130, 246, 0.1);
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        /* TRA Badge Styles */
+        .tra-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 0.75em;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .tra-badge.tra050 {
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            color: white;
+        }
+
+        .tra-badge.tra010 {
+            background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+            color: white;
+        }
+
+        .tra-badge.tra020 {
+            background: linear-gradient(135deg, #06b6d4 0%, #0891b2 100%);
+            color: white;
+        }
+
+        .tra-badge.combined {
+            background: linear-gradient(135deg, #8b5cf6 0%, #7c3aed 100%);
+            color: white;
+        }
+
+        /* Stackable Indicator */
+        .stackable-indicator {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 16px;
+            background: rgba(16, 185, 129, 0.1);
+            border: 2px solid #10b981;
+            border-radius: 12px;
+            font-size: 0.9em;
+            font-weight: 600;
+            color: #059669;
+            margin-top: 10px;
+        }
+
+        /* Analytics V2 Styles - KPI Cards Grid */
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 24px;
+        }
+        
+        .kpi-card {
+            background: white;
+            border-radius: 12px;
+            padding: 24px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+        
+        .kpi-icon {
+            width: 64px;
+            height: 64px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 32px;
+            flex-shrink: 0;
+        }
+        
+        .kpi-icon.primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        
+        .kpi-icon.success {
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+        }
+        
+        .kpi-icon.warning {
+            background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+        }
+        
+        .kpi-icon.info {
+            background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+        }
+        
+        .kpi-content {
+            flex: 1;
+        }
+        
+        .kpi-value {
+            font-size: 32px;
+            font-weight: 700;
+            color: #0f172a;
+            line-height: 1;
+        }
+        
+        .kpi-label {
+            font-size: 13px;
+            color: #64748b;
+            margin-top: 8px;
+            font-weight: 500;
+        }
+        
+        /* Charts Grid */
+        .charts-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+            gap: 24px;
+            margin-bottom: 24px;
+        }
+        
+        .chart-card {
+            background: white;
+            border-radius: 12px;
+            padding: 24px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+        
+        .chart-card h3 {
+            font-size: 18px;
+            font-weight: 600;
+            color: #0f172a;
+            margin-bottom: 20px;
+        }
+        
+        .chart-card.full-width {
+            grid-column: 1 / -1;
+        }
+        
+        .chart-container {
+            position: relative;
+            height: 300px;
+        }
+        
+        .chart-container.tall {
+            height: 400px;
+        }
+        
+        .chart-container.map {
+            height: 450px;
+            border-radius: 8px;
+            overflow: hidden;
+        }
+        
+        /* Loading State */
+        .loading {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 60px;
+            color: #64748b;
+        }
+        
+        .loading-spinner {
+            width: 48px;
+            height: 48px;
+            border: 4px solid #e2e8f0;
+            border-top-color: #3b82f6;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+        
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        
+        .loading p {
+            margin-top: 16px;
+            font-size: 14px;
+        }
+        
+        /* Error State */
+        .error {
+            background: #fee2e2;
+            border: 1px solid #fecaca;
+            color: #991b1b;
+            padding: 16px;
+            border-radius: 8px;
+            margin: 24px 0;
+        }
+        
+        /* Responsive Adjustments */
+        @media (max-width: 768px) {
+            .charts-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .kpi-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🚗 CAE Calculator - Análisis Multi-TRA</h1>
+            <p>Calculadora de Certificados de Ahorro Energético para flotas de vehículos</p>
+            
+            <!-- Tab Navigation -->
+            <div class="tab-navigation" style="margin-top: 20px; display: flex; gap: 10px; border-bottom: 2px solid #e5e7eb; flex-wrap: wrap;">
+                <button class="tab-btn active" onclick="switchTab('combined')" id="tab-combined">
+                    📊 Resumen Combinado
+                </button>
+                <button class="tab-btn" onclick="switchTab('tra050')" id="tab-tra050">
+                    🔋 TRA050 - Electrificación
+                </button>
+                <button class="tab-btn" onclick="switchTab('tra010')" id="tab-tra010">
+                    🚗 TRA010 - Neumáticos
+                </button>
+                <button class="tab-btn" onclick="switchTab('tra020')" id="tab-tra020">
+                    📡 TRA020 - Telemática
+                </button>
+                <button class="tab-btn" onclick="switchTab('analytics')" id="tab-analytics">
+                    📈 Analytics
+                </button>
+            </div>
+            <div style="display: flex; gap: 10px; margin-top: 15px;">
+                <button class="refresh-btn" onclick="loadData()">🔄 Actualizar Datos</button>
+                <a href="/upload.html" class="refresh-btn" style="text-decoration: none;">📤 Subir PDFs</a>
+            </div>
+        </div>
+
+        <div class="disclaimer">
+            <strong>⚠️ Aviso Legal:</strong> Estimaciones preliminares basadas en datos DGT/ITV y ficha TRA050 MITECO (vigente 2026). 
+            Valores calculados con precio conservador de <strong>€125/MWh</strong> (rango mercado secundario: €115-140/MWh). 
+            <strong>No sustituye dictamen ENAC ni verificación oficial.</strong> Los valores finales dependen de la verificación y condiciones del mercado CAE. 
+            Categorías elegibles según ficha TRA050: M (turismos y autobuses), N (furgonetas y camiones), L (motos).
+        </div>
+
+        <div id="loading" class="loading">
+            <div class="spinner"></div>
+            <p>Cargando datos desde MongoDB...</p>
+        </div>
+
+        <div id="error" style="display: none;"></div>
+
+        <div id="content" style="display: none;">
+            
+            <!-- COMBINED TAB -->
+            <div id="tab-content-combined" class="tab-content active">
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <h3>Total Vehículos</h3>
+                    <div class="value" id="totalVehicles">-</div>
+                </div>
+                <div class="stat-card success">
+                    <h3>TRA050 Elegibles <span class="tra-badge tra050">Electrificación</span></h3>
+                    <div class="value" id="eligibleVehicles">-</div>
+                </div>
+                <div class="stat-card success">
+                    <h3>TRA010 Elegibles <span class="tra-badge tra010">Neumáticos</span></h3>
+                    <div class="value" id="tra010EligibleVehicles">-</div>
+                </div>
+                <div class="stat-card success">
+                    <h3>TRA020 Elegibles <span class="tra-badge tra020">Telemática</span></h3>
+                    <div class="value" id="tra020EligibleVehicles">-</div>
+                </div>
+                <div class="stat-card warning">
+                    <h3>Valor Total CAE Combinado <span class="tra-badge combined">TRA050+010+020</span></h3>
+                    <div class="value" id="totalCAECombined">-</div>
+                    <div class="stackable-indicator">
+                        ✅ Medidas apilables - Valor acumulable
+                    </div>
+                </div>
+            </div>
+            
+            <div class="stats-grid" style="margin-top: 20px;">
+                <div class="stat-card" style="background: linear-gradient(135deg, rgba(16, 185, 129, 0.1) 0%, rgba(5, 150, 105, 0.05) 100%);">
+                    <h3>TRA050 - Electrificación</h3>
+                    <div class="value" style="font-size: 2em;" id="tra050CAE">-</div>
+                </div>
+                <div class="stat-card" style="background: linear-gradient(135deg, rgba(245, 158, 11, 0.1) 0%, rgba(217, 119, 6, 0.05) 100%);">
+                    <h3>TRA010 - Neumáticos</h3>
+                    <div class="value" style="font-size: 2em;" id="tra010CAE">-</div>
+                </div>
+                <div class="stat-card" style="background: linear-gradient(135deg, rgba(6, 182, 212, 0.1) 0%, rgba(8, 145, 178, 0.05) 100%);">
+                    <h3>TRA020 - Telemática</h3>
+                    <div class="value" style="font-size: 2em;" id="tra020CAE">-</div>
+                </div>
+                <div class="stat-card info">
+                    <h3>Ahorro Total (kWh/año)</h3>
+                    <div class="value" style="font-size: 2em;" id="totalSavingsCombined">-</div>
+                </div>
+            </div>
+
+            <!-- Price Range Calculator -->
+            <div class="price-disclaimer">
+                <strong>💰 Rango de Valoración CAE:</strong><br>
+                Los valores mostrados utilizan precio conservador de <strong>€125/MWh</strong> como referencia base.<br>
+                <strong>Mercado secundario 2026:</strong> €115-140/MWh | <strong>Contratos directos:</strong> €120-135/MWh<br>
+                <em>Los valores reales dependen de la oferta/demanda en el momento de la transacción.</em>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="cta-buttons" style="justify-content: center; margin: 30px 0;">
+                <button class="cta-btn cta-btn-primary" onclick="contactDelegate()">
+                    📞 Conectar con Delegado
+                </button>
+                <button class="cta-btn cta-btn-secondary" onclick="exportFleetReport()">
+                    📄 Exportar Informe
+                </button>
+            </div>
+
+            <div class="content-grid">
+                <!-- Filter/Sort Bar -->
+                <div class="filter-sort-bar" style="grid-column: 1 / -1; margin-bottom: 20px;">
+                    <div style="display: flex; gap: 15px; flex-wrap: wrap; align-items: center;">
+                        <label>
+                            Ordenar por:
+                            <select id="sortBy" onchange="applySortFilter()" style="margin-left: 10px;">
+                                <option value="cae_desc">💰 Valor CAE (Mayor a Menor)</option>
+                                <option value="cae_asc">💰 Valor CAE (Menor a Mayor)</option>
+                                <option value="kwh_desc">⚡ kWh (Mayor a Menor)</option>
+                                <option value="km_desc">🚗 Km Anuales (Mayor a Menor)</option>
+                            </select>
+                        </label>
+                        
+                        <label>
+                            Categoría:
+                            <select id="filterCategory" onchange="applySortFilter()" style="margin-left: 10px;">
+                                <option value="all">Todas</option>
+                                <option value="M1">M1 (Turismos)</option>
+                                <option value="M2">M2 (Autobuses)</option>
+                                <option value="N1">N1 (Furgonetas)</option>
+                                <option value="N2">N2 (Camiones Medianos)</option>
+                                <option value="N3">N3 (Camiones Pesados)</option>
+                            </select>
+                        </label>
+                        
+                        <label>
+                            Combustible:
+                            <select id="filterFuel" onchange="applySortFilter()" style="margin-left: 10px;">
+                                <option value="all">Todos</option>
+                                <option value="diesel">Diesel</option>
+                                <option value="gasolina">Gasolina</option>
+                            </select>
+                        </label>
+                    </div>
+                </div>
+                
+                <div class="card">
+                    <h2>🏆 Top Oportunidades CAE</h2>
+                    <div id="topOpportunities"></div>
+                </div>
+
+                <div class="card">
+                    <h2>❌ Vehículos No Elegibles</h2>
+                    <div id="notEligible"></div>
+                </div>
+            </div>
+
+            <div class="card full-width">
+                <h2>📊 Todos los Vehículos</h2>
+                <div id="allVehicles"></div>
+            </div>
+
+            <!-- WhatsApp Contact Section -->
+            <div class="whatsapp-section">
+                <h3>📱 ¿Listo para procesar tus CAE?</h3>
+                
+                <div class="whatsapp-info">
+                    <div class="stat-row">
+                        <div class="stat-item">
+                            <div class="stat-label">🚗 Total Vehículos</div>
+                            <div class="stat-value" id="wa-total-vehicles">-</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-label">✅ Elegibles TRA050</div>
+                            <div class="stat-value" id="wa-eligible-vehicles">-</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-label">🔧 Elegibles TRA010</div>
+                            <div class="stat-value" id="wa-tra010-eligible">-</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-label">💰 Valor Total CAE</div>
+                            <div class="stat-value" id="wa-total-cae">-</div>
+                        </div>
+                    </div>
+                    
+                    <div style="text-align: center; margin: 15px 0; padding: 12px; background: rgba(139, 92, 246, 0.1); border-radius: 10px;">
+                        <strong style="color: #8b5cf6;">✨ Medidas Apilables</strong><br>
+                        <span style="font-size: 0.9em; color: rgba(255,255,255,0.9);">TRA050 + TRA010 = Valor Combinado</span>
+                    </div>
+                    
+                    <div class="whatsapp-vehicles" id="wa-top-vehicles" style="display: none;">
+                        <h4>🏆 Top 3 Oportunidades:</h4>
+                        <div id="wa-vehicles-list"></div>
+                    </div>
+                </div>
+                
+                <button class="whatsapp-cta-button" onclick="sendWhatsAppMessage()">
+                    <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/>
+                    </svg>
+                    Enviar por WhatsApp
+                </button>
+                
+                <p style="color: rgba(255,255,255,0.8); margin-top: 20px; font-size: 0.95em;">
+                    Contacto: <strong>+34 695 651 093</strong>
+                </p>
+            </div>
+            </div> <!-- End Combined Tab -->
+            
+            <!-- TRA050 TAB -->
+            <div id="tab-content-tra050" class="tab-content">
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <h3>Total Vehículos</h3>
+                        <div class="value" id="tra050TotalVehicles">-</div>
+                    </div>
+                    <div class="stat-card success">
+                        <h3>TRA050 Elegibles</h3>
+                        <div class="value" id="tra050Eligible">-</div>
+                    </div>
+                    <div class="stat-card warning">
+                        <h3>Valor Total CAE</h3>
+                        <div class="value" id="tra050Value">-</div>
+                    </div>
+                    <div class="stat-card info">
+                        <h3>Ahorro Anual (kWh)</h3>
+                        <div class="value" id="tra050Savings">-</div>
+                    </div>
+                </div>
+                
+                <div class="disclaimer" style="background: rgba(16, 185, 129, 0.1); border-color: #10b981;">
+                    <strong>🔋 TRA050 - Sustitución por Vehículo Eléctrico:</strong><br>
+                    Electrificación de flota. Categorías elegibles: M1, M2, M3, N1, N2, N3, L1-L5.<br>
+                    <strong>Ahorro típico:</strong> 40-60% reducción en consumo energético por km.<br>
+                    <strong>Vida útil:</strong> 10 años | <strong>Valor CAE:</strong> €125/MWh (rango €115-140/MWh)
+                </div>
+                
+                <div class="card">
+                    <h2>🏆 Top Oportunidades TRA050</h2>
+                    <div id="tra050TopOpportunities"></div>
+                </div>
+                
+                <div class="card">
+                    <h2>📊 Todos los Vehículos TRA050</h2>
+                    <div id="tra050AllVehicles"></div>
+                </div>
+            </div>
+            
+            <!-- TRA010 TAB -->
+            <div id="tab-content-tra010" class="tab-content">
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <h3>Total Vehículos</h3>
+                        <div class="value" id="tra010TotalVehicles">-</div>
+                    </div>
+                    <div class="stat-card success">
+                        <h3>TRA010 Elegibles</h3>
+                        <div class="value" id="tra010Eligible">-</div>
+                    </div>
+                    <div class="stat-card warning">
+                        <h3>Valor Total CAE</h3>
+                        <div class="value" id="tra010Value">-</div>
+                    </div>
+                    <div class="stat-card info">
+                        <h3>Ahorro Anual (kWh)</h3>
+                        <div class="value" id="tra010Savings">-</div>
+                    </div>
+                </div>
+                
+                <div class="disclaimer" style="background: rgba(245, 158, 11, 0.1); border-color: #f59e0b;">
+                    <strong>🚗 TRA010 - Neumáticos de Alta Eficiencia:</strong><br>
+                    Sustitución de neumáticos por mayor eficiencia energética. Categorías elegibles: N1, N2, N3, M2, M3.<br>
+                    <strong>Ahorro típico:</strong> 5-15% reducción en consumo de combustible.<br>
+                    <strong>Vida útil:</strong> 3 años | <strong>Valor CAE:</strong> €125/MWh (rango €115-140/MWh)
+                </div>
+                
+                <div class="card">
+                    <h2>🏆 Top Oportunidades TRA010</h2>
+                    <div id="tra010TopOpportunities"></div>
+                </div>
+                
+                <div class="card">
+                    <h2>📊 Todos los Vehículos TRA010</h2>
+                    <div id="tra010AllVehicles"></div>
+                </div>
+            </div>
+            
+            <!-- TRA020 TAB -->
+            <div id="tab-content-tra020" class="tab-content">
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <h3>Total Vehículos</h3>
+                        <div class="value" id="tra020TotalVehicles">-</div>
+                    </div>
+                    <div class="stat-card success">
+                        <h3>TRA020 Elegibles</h3>
+                        <div class="value" id="tra020Eligible">-</div>
+                    </div>
+                    <div class="stat-card warning">
+                        <h3>Valor Total CAE</h3>
+                        <div class="value" id="tra020Value">-</div>
+                    </div>
+                    <div class="stat-card info">
+                        <h3>Ahorro Anual (kWh)</h3>
+                        <div class="value" id="tra020Savings">-</div>
+                    </div>
+                </div>
+                
+                <!-- Interactive Simulator -->
+                <div class="card" style="background: linear-gradient(135deg, rgba(6, 182, 212, 0.1) 0%, rgba(8, 145, 178, 0.05) 100%); border: 2px solid #06b6d4;">
+                    <h2>🎛️ Simulador de Ahorro - Telemetría</h2>
+                    <p style="color: #666; margin-bottom: 20px;">
+                        Ajusta el porcentaje de reducción esperado después de instalar el sistema telemático.
+                        Los valores se actualizarán automáticamente para toda la flota.
+                    </p>
+                    
+                    <div style="background: white; padding: 30px; border-radius: 15px; box-shadow: 0 4px 12px rgba(0,0,0,0.1);">
+                        <label style="display: block; font-weight: 600; margin-bottom: 15px; font-size: 1.1em;">
+                            📊 Reducción de Consumo Estimada:
+                        </label>
+                        
+                        <div style="display: flex; align-items: center; gap: 20px; margin-bottom: 20px;">
+                            <input type="range" id="tra020ReductionSlider" min="5" max="20" value="10" 
+                                   style="flex: 1; height: 8px; border-radius: 5px; outline: none; 
+                                          background: linear-gradient(to right, #06b6d4 0%, #0891b2 100%);"
+                                   oninput="updateTRA020Simulation(this.value)">
+                            <span id="tra020ReductionValue" 
+                                  style="font-size: 2em; font-weight: 700; color: #06b6d4; min-width: 80px; text-align: center;">
+                                10%
+                            </span>
+                        </div>
+                        
+                        <div style="display: flex; justify-content: space-between; color: #666; font-size: 0.9em; margin-bottom: 30px;">
+                            <span>5% (Conservador)</span>
+                            <span>12% (Promedio)</span>
+                            <span>20% (Optimista)</span>
+                        </div>
+                        
+                        <div class="stats-grid" style="margin-top: 20px;">
+                            <div style="text-align: center; padding: 15px; background: rgba(6, 182, 212, 0.05); border-radius: 10px;">
+                                <div style="color: #666; font-size: 0.9em; margin-bottom: 5px;">📊 Consumo Baseline Promedio</div>
+                                <div style="font-size: 1.8em; font-weight: 700; color: #06b6d4;" id="tra020BaselineAvg">-</div>
+                                <div style="color: #666; font-size: 0.85em;">kWh/100km</div>
+                            </div>
+                            <div style="text-align: center; padding: 15px; background: rgba(16, 185, 129, 0.05); border-radius: 10px;">
+                                <div style="color: #666; font-size: 0.9em; margin-bottom: 5px;">📉 Consumo Optimizado</div>
+                                <div style="font-size: 1.8em; font-weight: 700; color: #10b981;" id="tra020OptimizedAvg">-</div>
+                                <div style="color: #666; font-size: 0.85em;">kWh/100km</div>
+                            </div>
+                            <div style="text-align: center; padding: 15px; background: rgba(245, 158, 11, 0.05); border-radius: 10px;">
+                                <div style="color: #666; font-size: 0.9em; margin-bottom: 5px;">⚡ Ahorro Anual Flota</div>
+                                <div style="font-size: 1.8em; font-weight: 700; color: #f59e0b;" id="tra020FleetSavings">-</div>
+                                <div style="color: #666; font-size: 0.85em;">kWh/año</div>
+                            </div>
+                            <div style="text-align: center; padding: 15px; background: rgba(139, 92, 246, 0.05); border-radius: 10px;">
+                                <div style="color: #666; font-size: 0.9em; margin-bottom: 5px;">💰 Valor CAE Total</div>
+                                <div style="font-size: 1.8em; font-weight: 700; color: #8b5cf6;" id="tra020TotalCAE">-</div>
+                                <div style="color: #666; font-size: 0.85em;">5 años</div>
+                            </div>
+                        </div>
+                        
+                        <div style="margin-top: 20px; padding: 15px; background: rgba(6, 182, 212, 0.05); border-left: 4px solid #06b6d4; border-radius: 5px;">
+                            <strong style="color: #0891b2;">💡 Nota:</strong> 
+                            <span style="color: #666;">
+                                Los valores son estimaciones basadas en el porcentaje de reducción seleccionado. 
+                                El ahorro real dependerá de la implementación del sistema telemático y del cambio 
+                                en el comportamiento de los conductores.
+                            </span>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="disclaimer" style="background: rgba(6, 182, 212, 0.1); border-color: #06b6d4;">
+                    <strong>📡 TRA020 - Sistema de Telemetría y GPS:</strong><br>
+                    Sistema telemático con alertas en tiempo real para optimización de conducción. 
+                    Categorías elegibles: M1, M2, M3, N1, N2, N3, T (todas las categorías de transporte).<br>
+                    <strong>Ahorro típico:</strong> 10-20% reducción de combustible mediante eco-conducción.<br>
+                    <strong>Vida útil sistema:</strong> 5 años | <strong>Valor CAE:</strong> €125/MWh (rango €115-140/MWh)<br>
+                    <strong>Requisitos:</strong> GPS + OBD/CanBus con alertas en tiempo real
+                </div>
+                
+                <div class="card">
+                    <h2>🏆 Top Oportunidades TRA020</h2>
+                    <div id="tra020TopOpportunities"></div>
+                </div>
+                
+                <div class="card">
+                    <h2>📊 Todos los Vehículos TRA020</h2>
+                    <div id="tra020AllVehicles"></div>
+                </div>
+            </div>
+
+            <!-- Analytics Tab -->
+            <div id="tab-content-analytics" class="tab-content">
+                <!-- KPI Cards -->
+        <div class="kpi-grid">
+            <div class="kpi-card">
+                <div class="kpi-icon primary">🚗</div>
+                <div class="kpi-content">
+                    <div class="kpi-value" id="kpiTotalVehicles">-</div>
+                    <div class="kpi-label">Total Vehículos</div>
+                </div>
+            </div>
+            
+            <div class="kpi-card">
+                <div class="kpi-icon success">✅</div>
+                <div class="kpi-content">
+                    <div class="kpi-value" id="kpiEligibilityRate">-</div>
+                    <div class="kpi-label">Tasa de Elegibilidad</div>
+                </div>
+            </div>
+            
+            <div class="kpi-card">
+                <div class="kpi-icon warning">💰</div>
+                <div class="kpi-content">
+                    <div class="kpi-value" id="kpiTotalCAE">-</div>
+                    <div class="kpi-label">Valor Total CAE</div>
+                </div>
+            </div>
+            
+            <div class="kpi-card">
+                <div class="kpi-icon info">⚡</div>
+                <div class="kpi-content">
+                    <div class="kpi-value" id="kpiTotalKwh">-</div>
+                    <div class="kpi-label">Ahorro Total kWh/año</div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Charts Grid -->
+        <div class="charts-grid">
+            <!-- Donut Chart: TRA Measures -->
+            <div class="chart-card">
+                <h3>📈 Distribución por Medidas TRA</h3>
+                <div class="chart-container">
+                    <canvas id="traDonutChart"></canvas>
+                </div>
+            </div>
+            
+            <!-- Gauge Chart: Average Eligibility -->
+            <div class="chart-card">
+                <h3>🎯 Tasa de Elegibilidad Promedio</h3>
+                <div class="chart-container">
+                    <canvas id="eligibilityGaugeChart"></canvas>
+                </div>
+            </div>
+            
+            <!-- Horizontal Bar: Vehicle Categories -->
+            <div class="chart-card full-width">
+                <h3>📊 Vehículos por Categoría (Top 10)</h3>
+                <div class="chart-container">
+                    <canvas id="categoriesBarChart"></canvas>
+                </div>
+            </div>
+            
+            <!-- Line + Bar: Trends by Decade -->
+            <div class="chart-card full-width">
+                <h3>📉 Vehículos y CAE Promedio por Década</h3>
+                <div class="chart-container">
+                    <canvas id="trendsChart"></canvas>
+                </div>
+            </div>
+            
+            <!-- Map: Geographic Distribution -->
+            <div class="chart-card full-width">
+                <h3>🗺️ Distribución Geográfica por Estación ITV</h3>
+                <div class="chart-container map">
+                    <div id="mapContainer" style="height: 100%; width: 100%;"></div>
+                </div>
+            </div>
+            
+            <!-- Horizontal Bar: Top Vehicles by CAE Value -->
+            <div class="chart-card full-width">
+                <h3>🏆 Top 10 Vehículos por Valor CAE</h3>
+                <div class="chart-container">
+                    <canvas id="topVehiclesChart"></canvas>
+                </div>
+            </div>
+            </div></div>
+        </div>
+    </div>
+
+    <script>
+        // Session ID Management
+        function getOrCreateSessionId() {
+            let sessionId = localStorage.getItem('cae_session_id');
+            if (!sessionId) {
+                sessionId = 'session_' + Date.now() + '_' + Math.random().toString(36).substring(7);
+                localStorage.setItem('cae_session_id', sessionId);
+                console.log('✅ New session created:', sessionId);
+            } else {
+                console.log('📋 Existing session loaded:', sessionId);
+            }
+            return sessionId;
+        }
+
+        // Get session ID on page load
+        const SESSION_ID = getOrCreateSessionId();
+
+        // Auto-detect API base URL (works in both local and production)
+        const API_BASE = window.location.origin + '/api';
+        
+        // Tab switching function
+        function switchTab(tabName) {
+            // Hide all tabs
+            const tabs = ['combined', 'tra050', 'tra010', 'tra020', 'analytics'];
+            tabs.forEach(tab => {
+                document.getElementById(`tab-content-${tab}`).classList.remove('active');
+                document.getElementById(`tab-${tab}`).classList.remove('active');
+            });
+            
+            // Show selected tab
+            document.getElementById(`tab-content-${tabName}`).classList.add('active');
+            document.getElementById(`tab-${tabName}`).classList.add('active');
+            
+            // Load analytics data if analytics tab is selected
+            if (tabName === 'analytics') {
+                if (typeof window.initAnalyticsV2 === 'function') {
+                    window.initAnalyticsV2();
+                }
+            }
+        }
+
+        async function loadData() {
+            document.getElementById('loading').style.display = 'block';
+            document.getElementById('content').style.display = 'none';
+            document.getElementById('error').style.display = 'none';
+
+            try {
+                // Load COMBINED summary with session ID
+                const combinedResponse = await fetch(`${API_BASE}/combined-summary`, {
+                    headers: {
+                        'X-Session-ID': SESSION_ID
+                    }
+                });
+                const combinedData = await combinedResponse.json();
+
+                if (!combinedData.success) {
+                    throw new Error('Failed to load combined summary');
+                }
+
+                // Update COMBINED TAB stats
+                const summary = combinedData.summary;
+                document.getElementById('totalVehicles').textContent = summary.total_vehicles;
+                document.getElementById('eligibleVehicles').textContent = 
+                    `${summary.tra050.eligible} (${((summary.tra050.eligible / summary.total_vehicles) * 100).toFixed(0)}%)`;
+                document.getElementById('tra010EligibleVehicles').textContent = 
+                    `${summary.tra010.eligible} (${((summary.tra010.eligible / summary.total_vehicles) * 100).toFixed(0)}%)`;
+                document.getElementById('tra020EligibleVehicles').textContent = 
+                    `${summary.tra020.eligible} (${((summary.tra020.eligible / summary.total_vehicles) * 100).toFixed(0)}%)`;
+                document.getElementById('totalCAECombined').textContent = 
+                    `€${summary.combined.total_cae_eur.toLocaleString('es-ES', {maximumFractionDigits: 0})}`;
+                document.getElementById('tra050CAE').textContent = 
+                    `€${summary.tra050.total_cae_eur.toLocaleString('es-ES', {maximumFractionDigits: 0})}`;
+                document.getElementById('tra010CAE').textContent = 
+                    `€${summary.tra010.total_cae_eur.toLocaleString('es-ES', {maximumFractionDigits: 0})}`;
+                document.getElementById('tra020CAE').textContent = 
+                    `€${summary.tra020.total_cae_eur.toLocaleString('es-ES', {maximumFractionDigits: 0})}`;
+                document.getElementById('totalSavingsCombined').textContent = 
+                    `${summary.combined.total_kwh_savings.toLocaleString('es-ES', {maximumFractionDigits: 0})}`;
+
+                // Update TRA050 TAB stats
+                document.getElementById('tra050TotalVehicles').textContent = summary.total_vehicles;
+                document.getElementById('tra050Eligible').textContent = 
+                    `${summary.tra050.eligible} (${((summary.tra050.eligible / summary.total_vehicles) * 100).toFixed(0)}%)`;
+                document.getElementById('tra050Value').textContent = 
+                    `€${summary.tra050.total_cae_eur.toLocaleString('es-ES', {maximumFractionDigits: 0})}`;
+                document.getElementById('tra050Savings').textContent = 
+                    `${summary.tra050.total_kwh_savings.toLocaleString('es-ES', {maximumFractionDigits: 0})}`;
+
+                // Update TRA010 TAB stats
+                document.getElementById('tra010TotalVehicles').textContent = summary.total_vehicles;
+                document.getElementById('tra010Eligible').textContent = 
+                    `${summary.tra010.eligible} (${((summary.tra010.eligible / summary.total_vehicles) * 100).toFixed(0)}%)`;
+                document.getElementById('tra010Value').textContent = 
+                    `€${summary.tra010.total_cae_eur.toLocaleString('es-ES', {maximumFractionDigits: 0})}`;
+                document.getElementById('tra010Savings').textContent = 
+                    `${summary.tra010.total_kwh_savings.toLocaleString('es-ES', {maximumFractionDigits: 0})}`;
+
+                // Update TRA020 TAB stats
+                document.getElementById('tra020TotalVehicles').textContent = summary.total_vehicles;
+                document.getElementById('tra020Eligible').textContent = 
+                    `${summary.tra020.eligible} (${((summary.tra020.eligible / summary.total_vehicles) * 100).toFixed(0)}%)`;
+                document.getElementById('tra020Value').textContent = 
+                    `€${summary.tra020.total_cae_eur.toLocaleString('es-ES', {maximumFractionDigits: 0})}`;
+                document.getElementById('tra020Savings').textContent = 
+                    `${summary.tra020.total_kwh_savings.toLocaleString('es-ES', {maximumFractionDigits: 0})}`;
+
+                // Store fleet data for WhatsApp message (UPDATED for combined)
+                fleetData.totalVehicles = summary.total_vehicles;
+                fleetData.eligibleVehicles = summary.tra050.eligible;
+                fleetData.tra010Eligible = summary.tra010.eligible;
+                fleetData.tra020Eligible = summary.tra020.eligible;
+                fleetData.totalCAE = summary.combined.total_cae_eur;
+                fleetData.tra050CAE = summary.tra050.total_cae_eur;
+                fleetData.tra010CAE = summary.tra010.total_cae_eur;
+                fleetData.tra020CAE = summary.tra020.total_cae_eur;
+
+                // Load TRA050 top opportunities
+                const tra050TopResponse = await fetch(`${API_BASE}/tra050/top-opportunities?limit=5`, {
+                    headers: {
+                        'X-Session-ID': SESSION_ID
+                    }
+                });
+                const tra050TopData = await tra050TopResponse.json();
+                
+                // Store top vehicles for WhatsApp (keep TRA050 for backward compatibility)
+                fleetData.topVehicles = tra050TopData.opportunities.map(opp => ({
+                    matricula: opp.matricula,
+                    marca: opp.vehicle_ref.marca,
+                    modelo: opp.vehicle_ref.modelo,
+                    categoria: opp.vehicle_ref.categoria_vehiculo,
+                    fuel: opp.vehicle_ref.tipo_combustible,
+                    value: opp.estimated_cae_value_eur,
+                    kwh: opp.estimated_kwh_savings
+                }));
+                
+                originalOpportunities = tra050TopData.opportunities;
+                displayTopOpportunities(tra050TopData.opportunities);
+                
+                // Display TRA050 in its tab
+                displayTRA050Opportunities(tra050TopData.opportunities);
+
+                // Load TRA010 top opportunities
+                const tra010TopResponse = await fetch(`${API_BASE}/tra010/top-opportunities?limit=5`, {
+                    headers: {
+                        'X-Session-ID': SESSION_ID
+                    }
+                });
+                const tra010TopData = await tra010TopResponse.json();
+                
+                // Store TRA010 vehicles
+                fleetData.tra010TopVehicles = tra010TopData.opportunities.map(opp => ({
+                    matricula: opp.matricula,
+                    marca: opp.vehicle_ref.marca,
+                    modelo: opp.vehicle_ref.modelo,
+                    categoria: opp.vehicle_ref.categoria_vehiculo,
+                    fuel: opp.vehicle_ref.tipo_combustible,
+                    value: opp.estimated_cae_value_eur,
+                    kwh: opp.estimated_kwh_savings
+                }));
+                
+                displayTRA010Opportunities(tra010TopData.opportunities);
+
+                // Load not eligible vehicles (TRA050 only for backward compatibility)
+                const notEligibleResponse = await fetch(`${API_BASE}/tra050/not-eligible`, {
+                    headers: {
+                        'X-Session-ID': SESSION_ID
+                    }
+                });
+                const notEligibleData = await notEligibleResponse.json();
+                displayNotEligible(notEligibleData.vehicles);
+
+                // Load all vehicles
+                const vehiclesResponse = await fetch(`${API_BASE}/vehicles`, {
+                    headers: {
+                        'X-Session-ID': SESSION_ID
+                    }
+                });
+                const vehiclesData = await vehiclesResponse.json();
+                
+                // Get TRA050 analysis data
+                const tra050AnalysisResponse = await fetch(`${API_BASE}/tra050/eligible`, {
+                    headers: {
+                        'X-Session-ID': SESSION_ID
+                    }
+                });
+                const tra050AnalysisData = await tra050AnalysisResponse.json();
+                
+                // Get TRA010 analysis data
+                const tra010AnalysisResponse = await fetch(`${API_BASE}/tra010/eligible`, {
+                    headers: {
+                        'X-Session-ID': SESSION_ID
+                    }
+                });
+                const tra010AnalysisData = await tra010AnalysisResponse.json();
+                
+                // Load TRA020 top opportunities
+                const tra020TopResponse = await fetch(`${API_BASE}/tra020/top-opportunities?limit=5`, {
+                    headers: {
+                        'X-Session-ID': SESSION_ID
+                    }
+                });
+                const tra020TopData = await tra020TopResponse.json();
+                
+                // Store TRA020 vehicles globally for simulator
+                window.tra020Vehicles = tra020TopData.opportunities;
+                
+                displayTRA020Opportunities(tra020TopData.opportunities);
+                
+                // Get TRA020 analysis data
+                const tra020AnalysisResponse = await fetch(`${API_BASE}/tra020/eligible`, {
+                    headers: {
+                        'X-Session-ID': SESSION_ID
+                    }
+                });
+                const tra020AnalysisData = await tra020AnalysisResponse.json();
+                
+                // Initialize simulator with TRA020 data
+                if (tra020AnalysisData.vehicles && tra020AnalysisData.vehicles.length > 0) {
+                    initializeTRA020Simulator(tra020AnalysisData.vehicles);
+                }
+                
+                displayAllVehicles(vehiclesData.vehicles, tra050AnalysisData.vehicles);
+                displayTRA050AllVehicles(vehiclesData.vehicles, tra050AnalysisData.vehicles);
+                displayTRA010AllVehicles(vehiclesData.vehicles, tra010AnalysisData.vehicles);
+                displayTRA020AllVehicles(vehiclesData.vehicles, tra020AnalysisData.vehicles);
+
+                // Update WhatsApp section with combined data
+                updateWhatsAppSection();
+
+                document.getElementById('loading').style.display = 'none';
+                document.getElementById('content').style.display = 'block';
+
+            } catch (error) {
+                document.getElementById('loading').style.display = 'none';
+                document.getElementById('error').style.display = 'block';
+                document.getElementById('error').className = 'error';
+                document.getElementById('error').innerHTML = `
+                    <strong>⚠️ Error de conexión:</strong><br>
+                    ${error.message}<br><br>
+                    <em>Asegúrate de que el servidor API está ejecutándose:</em><br>
+                    <code>cd /home/user/cae_calculator && python3 api_server.py</code>
+                `;
+            }
+        }
+
+        function displayTopOpportunities(opportunities) {
+            const container = document.getElementById('topOpportunities');
+            container.innerHTML = '';
+
+            if (opportunities.length === 0) {
+                container.innerHTML = '<p style="color: #666;">No hay vehículos elegibles</p>';
+                return;
+            }
+
+            opportunities.forEach((opp, index) => {
+                const vehicle = opp.vehicle_ref;
+                const medal = ['🥇', '🥈', '🥉'][index] || '🏅';
+                
+                // Calculate price range (€115-140/MWh)
+                const kwh = opp.estimated_kwh_savings;
+                const lifetimeKwh = kwh * 10; // 10 years
+                const minValue = (lifetimeKwh * 0.115).toFixed(0); // €115/MWh
+                const maxValue = (lifetimeKwh * 0.140).toFixed(0); // €140/MWh
+                
+                // Get baseline consumption for tooltip
+                const baselineKwh = parseFloat(opp.baseline_consumption_kwh || 0).toFixed(0);
+                const replacementKwh = parseFloat(opp.replacement_consumption_kwh || 0).toFixed(0);
+                const baselineLiters = (baselineKwh / 10).toFixed(1); // Approx diesel 10 kWh/L
+                
+                container.innerHTML += `
+                    <div class="vehicle-card eligible">
+                        <div class="vehicle-header">
+                            <div class="vehicle-matricula">${medal} ${opp.matricula}</div>
+                            <span class="badge success">ELEGIBLE</span>
+                        </div>
+                        <div class="vehicle-info">
+                            <strong>${vehicle.marca} ${vehicle.modelo}</strong><br>
+                            Categoría: ${vehicle.categoria_vehiculo} | 
+                            Combustible: ${vehicle.tipo_combustible}<br>
+                            Km anuales: ${(vehicle.km_anuales_promedio || 0).toLocaleString('es-ES')}
+                        </div>
+                        <div class="cae-value">
+                            €${opp.estimated_cae_value_eur.toLocaleString('es-ES', {maximumFractionDigits: 0})}
+                            <span class="calc-tooltip">ℹ️
+                                <span class="tooltip-content">
+                                    <strong>📊 Cómo calculamos (Fórmula MITECO TRA050):</strong><br><br>
+                                    <div class="formula-box">
+                                    AE = [(CVA × f) - CVN] × L × Fp
+                                    </div>
+                                    <br>
+                                    <strong>Variables:</strong><br>
+                                    • CVA: ${baselineLiters}L/100km (Anexo II)<br>
+                                    • f: 10 kWh/L (diesel)<br>
+                                    • CVN: ${(replacementKwh / (vehicle.km_anuales_promedio / 1000)).toFixed(1)} kWh/100km (EV)<br>
+                                    • L: ${(vehicle.km_anuales_promedio / 1000).toFixed(0)}k km/año<br>
+                                    • Fp: 1 (ponderación)<br><br>
+                                    <strong>Resultado:</strong><br>
+                                    Ahorro: ${kwh.toLocaleString('es-ES', {maximumFractionDigits: 0})} kWh/año<br>
+                                    Vida útil: 10 años<br>
+                                    Total: ${lifetimeKwh.toLocaleString('es-ES', {maximumFractionDigits: 0})} kWh<br>
+                                    Precio base: €125/MWh<br><br>
+                                    <strong>💰 Rango de mercado:</strong><br>
+                                    €${parseInt(minValue).toLocaleString('es-ES')} - €${parseInt(maxValue).toLocaleString('es-ES')}<br>
+                                    (€115-€140/MWh)
+                                </span>
+                            </span>
+                        </div>
+                        <div style="color: #10b981; margin-top: 5px; font-size: 1.1em; font-weight: 600;">
+                            ⚡ ${opp.estimated_kwh_savings.toLocaleString('es-ES', {maximumFractionDigits: 0})} kWh/año
+                        </div>
+                        <div class="price-range" style="font-size: 0.95em; color: #065f46; margin-top: 10px; padding: 10px; background: rgba(16, 185, 129, 0.15); border-radius: 8px; border: 1px solid rgba(16, 185, 129, 0.3);">
+                            💰 <strong style="color: #047857;">Valoración de mercado:</strong><br>
+                            <span style="color: #065f46;">Mínimo (€115/MWh): <strong>€${parseInt(minValue).toLocaleString('es-ES')}</strong></span><br>
+                            <span style="color: #065f46;">Máximo (€140/MWh): <strong>€${parseInt(maxValue).toLocaleString('es-ES')}</strong></span>
+                        </div>
+                    </div>
+                `;
+            });
+        }
+
+        function displayNotEligible(vehicles) {
+            const container = document.getElementById('notEligible');
+            container.innerHTML = '';
+
+            if (vehicles.length === 0) {
+                container.innerHTML = '<p style="color: #666;">Todos los vehículos son elegibles</p>';
+                return;
+            }
+
+            vehicles.forEach(analysis => {
+                const vehicle = analysis.vehicle_ref;
+                
+                container.innerHTML += `
+                    <div class="vehicle-card not-eligible">
+                        <div class="vehicle-header">
+                            <div class="vehicle-matricula">${analysis.matricula}</div>
+                            <span class="badge danger">NO ELEGIBLE</span>
+                        </div>
+                        <div class="vehicle-info">
+                            <strong>${vehicle.marca} ${vehicle.modelo}</strong><br>
+                            ${vehicle.tipo_vehiculo} | ${vehicle.tipo_combustible}
+                        </div>
+                        <div class="reasons">
+                            ${analysis.reasons.join('<br>')}
+                        </div>
+                    </div>
+                `;
+            });
+        }
+
+        function displayAllVehicles(vehicles, analysisData) {
+            const container = document.getElementById('allVehicles');
+            container.innerHTML = '';
+
+            // Create analysis map for quick lookup
+            const analysisMap = {};
+            analysisData.forEach(a => {
+                analysisMap[a.matricula] = a;
+            });
+
+            vehicles.forEach(vehicle => {
+                const analysis = analysisMap[vehicle.matricula];
+                const isEligible = analysis && analysis.eligible;
+                
+                container.innerHTML += `
+                    <div class="vehicle-card ${isEligible ? 'eligible' : 'not-eligible'}">
+                        <div class="vehicle-header">
+                            <div class="vehicle-matricula">${vehicle.matricula}</div>
+                            <span class="badge ${isEligible ? 'success' : 'danger'}">
+                                ${isEligible ? 'ELEGIBLE' : 'NO ELEGIBLE'}
+                            </span>
+                        </div>
+                        <div class="vehicle-info">
+                            <strong>${vehicle.marca} ${vehicle.modelo}</strong><br>
+                            Tipo: ${vehicle.tipo_vehiculo} | 
+                            Categoría: ${vehicle.categoria_vehiculo} | 
+                            Combustible: ${vehicle.tipo_combustible}<br>
+                            ${vehicle.km_anuales_promedio ? 
+                                `Km anuales: ${vehicle.km_anuales_promedio.toLocaleString('es-ES')} | ` : ''}
+                            Matric.: ${new Date(vehicle.fecha_matriculacion.$date).toLocaleDateString('es-ES')}
+                        </div>
+                        ${isEligible ? `
+                            <div class="cae-value">
+                                €${analysis.estimated_cae_value_eur.toLocaleString('es-ES', {maximumFractionDigits: 0})}
+                            </div>
+                            <div style="color: #10b981; margin-top: 5px;">
+                                ⚡ ${analysis.estimated_kwh_savings.toLocaleString('es-ES', {maximumFractionDigits: 0})} kWh/año
+                            </div>
+                        ` : ''}
+                    </div>
+                `;
+            });
+        }
+
+        // WhatsApp message function with fleet data
+        let fleetData = {
+            totalVehicles: 0,
+            eligibleVehicles: 0,
+            totalCAE: 0,
+            topVehicles: []
+        };
+
+        // Update WhatsApp section with live data
+        function updateWhatsAppSection() {
+            // Ensure we have data - fallback to DOM if fleetData is empty
+            if (fleetData.totalVehicles === 0 || fleetData.totalCAE === 0) {
+                const totalVehiclesText = document.getElementById('totalVehicles')?.textContent || '0';
+                const eligibleText = document.getElementById('eligibleVehicles')?.textContent || '0';
+                const tra010EligibleText = document.getElementById('tra010EligibleVehicles')?.textContent || '0';
+                const totalCAEText = document.getElementById('totalCAECombined')?.textContent || '€0';
+                
+                // Parse the values from DOM
+                fleetData.totalVehicles = parseInt(totalVehiclesText) || 0;
+                fleetData.eligibleVehicles = parseInt(eligibleText.split(' ')[0]) || 0;
+                fleetData.tra010Eligible = parseInt(tra010EligibleText.split(' ')[0]) || 0;
+                
+                // Parse CAE value (remove € and thousand separators)
+                const caeMatch = totalCAEText.replace(/[€\s.]/g, '').replace(',', '.');
+                fleetData.totalCAE = parseFloat(caeMatch) || 0;
+            }
+            
+            // Update stats in WhatsApp section
+            document.getElementById('wa-total-vehicles').textContent = fleetData.totalVehicles || '0';
+            document.getElementById('wa-eligible-vehicles').textContent = fleetData.eligibleVehicles || '0';
+            document.getElementById('wa-tra010-eligible').textContent = fleetData.tra010Eligible || '0';
+            document.getElementById('wa-total-cae').textContent = 
+                fleetData.totalCAE > 0 
+                    ? `€${fleetData.totalCAE.toLocaleString('es-ES', {maximumFractionDigits: 0})}` 
+                    : '€0';
+            
+            // Update top vehicles list
+            const vehiclesList = document.getElementById('wa-vehicles-list');
+            const topVehiclesContainer = document.getElementById('wa-top-vehicles');
+            
+            if (fleetData.topVehicles && fleetData.topVehicles.length > 0) {
+                vehiclesList.innerHTML = '';
+                fleetData.topVehicles.slice(0, 3).forEach((v, i) => {
+                    const medal = ['🥇', '🥈', '🥉'][i] || '🏅';
+                    vehiclesList.innerHTML += `
+                        <div class="whatsapp-vehicle-item">
+                            <span>${medal} ${v.matricula} - ${v.marca} ${v.modelo}</span>
+                            <strong>€${v.value.toLocaleString('es-ES', {maximumFractionDigits: 0})}</strong>
+                        </div>
+                    `;
+                });
+                topVehiclesContainer.style.display = 'block';
+            } else {
+                topVehiclesContainer.style.display = 'none';
+            }
+        }
+        
+        // TRA050-specific display functions
+        function displayTRA050Opportunities(opportunities) {
+            const container = document.getElementById('tra050TopOpportunities');
+            if (!container) return;
+            container.innerHTML = '';
+
+            if (opportunities.length === 0) {
+                container.innerHTML = '<p style="color: #666;">No hay vehículos elegibles para TRA050</p>';
+                return;
+            }
+
+            opportunities.forEach((opp, index) => {
+                const vehicle = opp.vehicle_ref;
+                const medal = ['🥇', '🥈', '🥉'][index] || '🏅';
+                container.innerHTML += `
+                    <div class="vehicle-card eligible">
+                        <div class="vehicle-header">
+                            <div class="vehicle-matricula">${medal} ${opp.matricula}</div>
+                            <span class="badge success tra-badge tra050">TRA050</span>
+                        </div>
+                        <div class="vehicle-info">
+                            <strong>${vehicle.marca} ${vehicle.modelo}</strong><br>
+                            Categoría: ${vehicle.categoria_vehiculo} | 
+                            Combustible: ${vehicle.tipo_combustible}<br>
+                            Km anuales: ${(vehicle.km_anuales_promedio || 0).toLocaleString('es-ES')}
+                        </div>
+                        <div class="cae-value">
+                            €${opp.estimated_cae_value_eur.toLocaleString('es-ES', {maximumFractionDigits: 0})}
+                        </div>
+                        <div style="color: #10b981; margin-top: 5px; font-size: 1.1em; font-weight: 600;">
+                            ⚡ ${opp.estimated_kwh_savings.toLocaleString('es-ES', {maximumFractionDigits: 0})} kWh/año
+                        </div>
+                    </div>
+                `;
+            });
+        }
+        
+        function displayTRA050AllVehicles(vehicles, tra050Analysis) {
+            const container = document.getElementById('tra050AllVehicles');
+            if (!container) return;
+            container.innerHTML = '';
+
+            const analysisMap = {};
+            tra050Analysis.forEach(a => {
+                analysisMap[a.matricula] = a;
+            });
+
+            vehicles.forEach(vehicle => {
+                const analysis = analysisMap[vehicle.matricula];
+                if (!analysis) return;
+
+                const eligibleClass = analysis.eligible ? 'eligible' : 'not-eligible';
+                const badge = analysis.eligible ? 
+                    '<span class="badge success tra-badge tra050">TRA050 ELEGIBLE</span>' : 
+                    '<span class="badge danger">NO ELEGIBLE</span>';
+
+                container.innerHTML += `
+                    <div class="vehicle-card ${eligibleClass}">
+                        <div class="vehicle-header">
+                            <div class="vehicle-matricula">${vehicle.matricula}</div>
+                            ${badge}
+                        </div>
+                        <div class="vehicle-info">
+                            <strong>${vehicle.marca} ${vehicle.modelo}</strong><br>
+                            Tipo: ${vehicle.tipo_vehiculo} | 
+                            Categoría: ${vehicle.categoria_vehiculo} | 
+                            Combustible: ${vehicle.tipo_combustible}
+                            ${vehicle.km_anuales_promedio ? `<br>Km anuales: ${vehicle.km_anuales_promedio.toLocaleString('es-ES')}` : ''}
+                            ${vehicle.fecha_matriculacion ? `<br>Fecha matriculación: ${new Date(vehicle.fecha_matriculacion.$date).toLocaleDateString('es-ES')}` : ''}
+                        </div>
+                        ${analysis.eligible ? `
+                            <div class="cae-value">
+                                €${analysis.estimated_cae_value_eur.toLocaleString('es-ES', {maximumFractionDigits: 0})}
+                            </div>
+                            <div style="color: #10b981; margin-top: 5px; font-weight: 600;">
+                                ⚡ ${analysis.estimated_kwh_savings.toLocaleString('es-ES', {maximumFractionDigits: 0})} kWh/año
+                            </div>
+                        ` : `
+                            <div style="color: #dc2626; margin-top: 10px; font-size: 0.95em;">
+                                ${analysis.reason}
+                            </div>
+                        `}
+                    </div>
+                `;
+            });
+        }
+        
+        // TRA010-specific display functions
+        function displayTRA010Opportunities(opportunities) {
+            const container = document.getElementById('tra010TopOpportunities');
+            if (!container) return;
+            container.innerHTML = '';
+
+            if (opportunities.length === 0) {
+                container.innerHTML = '<p style="color: #666;">No hay vehículos elegibles para TRA010</p>';
+                return;
+            }
+
+            opportunities.forEach((opp, index) => {
+                const vehicle = opp.vehicle_ref;
+                const medal = ['🥇', '🥈', '🥉'][index] || '🏅';
+                const numTires = opp.num_tires || 4;
+                container.innerHTML += `
+                    <div class="vehicle-card eligible">
+                        <div class="vehicle-header">
+                            <div class="vehicle-matricula">${medal} ${opp.matricula}</div>
+                            <span class="badge tra-badge tra010">TRA010</span>
+                        </div>
+                        <div class="vehicle-info">
+                            <strong>${vehicle.marca} ${vehicle.modelo}</strong><br>
+                            Categoría: ${vehicle.categoria_vehiculo} | 
+                            Combustible: ${vehicle.tipo_combustible}<br>
+                            Km anuales: ${(vehicle.km_anuales_promedio || 0).toLocaleString('es-ES')}<br>
+                            Neumáticos: ${numTires} unidades
+                        </div>
+                        <div class="cae-value">
+                            €${opp.estimated_cae_value_eur.toLocaleString('es-ES', {maximumFractionDigits: 0})}
+                        </div>
+                        <div style="color: #f59e0b; margin-top: 5px; font-size: 1.1em; font-weight: 600;">
+                            ⚡ ${opp.estimated_kwh_savings.toLocaleString('es-ES', {maximumFractionDigits: 0})} kWh/año
+                        </div>
+                        <div style="font-size: 0.9em; color: #666; margin-top: 8px;">
+                            💡 Ahorro típico: 6% combustible<br>
+                            🔄 Vida útil neumático: 3 años
+                        </div>
+                    </div>
+                `;
+            });
+        }
+        
+        function displayTRA010AllVehicles(vehicles, tra010Analysis) {
+            const container = document.getElementById('tra010AllVehicles');
+            if (!container) return;
+            container.innerHTML = '';
+
+            const analysisMap = {};
+            tra010Analysis.forEach(a => {
+                analysisMap[a.matricula] = a;
+            });
+
+            vehicles.forEach(vehicle => {
+                const analysis = analysisMap[vehicle.matricula];
+                if (!analysis) return;
+
+                const eligibleClass = analysis.eligible ? 'eligible' : 'not-eligible';
+                const badge = analysis.eligible ? 
+                    '<span class="badge tra-badge tra010">TRA010 ELEGIBLE</span>' : 
+                    '<span class="badge danger">NO ELEGIBLE</span>';
+                const numTires = analysis.num_tires || 4;
+
+                container.innerHTML += `
+                    <div class="vehicle-card ${eligibleClass}">
+                        <div class="vehicle-header">
+                            <div class="vehicle-matricula">${vehicle.matricula}</div>
+                            ${badge}
+                        </div>
+                        <div class="vehicle-info">
+                            <strong>${vehicle.marca} ${vehicle.modelo}</strong><br>
+                            Tipo: ${vehicle.tipo_vehiculo} | 
+                            Categoría: ${vehicle.categoria_vehiculo} | 
+                            Combustible: ${vehicle.tipo_combustible}
+                            ${vehicle.km_anuales_promedio ? `<br>Km anuales: ${vehicle.km_anuales_promedio.toLocaleString('es-ES')}` : ''}
+                            ${analysis.eligible ? `<br>Neumáticos: ${numTires} unidades` : ''}
+                        </div>
+                        ${analysis.eligible ? `
+                            <div class="cae-value">
+                                €${analysis.estimated_cae_value_eur.toLocaleString('es-ES', {maximumFractionDigits: 0})}
+                            </div>
+                            <div style="color: #f59e0b; margin-top: 5px; font-weight: 600;">
+                                ⚡ ${analysis.estimated_kwh_savings.toLocaleString('es-ES', {maximumFractionDigits: 0})} kWh/año
+                            </div>
+                            <div style="font-size: 0.9em; color: #666; margin-top: 8px;">
+                                💡 Ahorro típico: 6% combustible | 🔄 Vida útil: 3 años
+                            </div>
+                        ` : `
+                            <div style="color: #dc2626; margin-top: 10px; font-size: 0.95em;">
+                                ${analysis.reason}
+                            </div>
+                        `}
+                    </div>
+                `;
+            });
+        }
+        
+        // TRA020-specific display functions
+        function displayTRA020Opportunities(opportunities) {
+            const container = document.getElementById('tra020TopOpportunities');
+            if (!container) return;
+            container.innerHTML = '';
+
+            if (opportunities.length === 0) {
+                container.innerHTML = '<p style="color: #666;">No hay vehículos elegibles para TRA020</p>';
+                return;
+            }
+
+            opportunities.forEach((opp, index) => {
+                const vehicle = opp.vehicle_ref;
+                const medal = ['🥇', '🥈', '🥉'][index] || '🏅';
+                const reductionPercent = opp.reduction_percent || 10;
+                container.innerHTML += `
+                    <div class="vehicle-card eligible">
+                        <div class="vehicle-header">
+                            <div class="vehicle-matricula">${medal} ${opp.matricula}</div>
+                            <span class="badge tra-badge tra020">TRA020</span>
+                        </div>
+                        <div class="vehicle-info">
+                            <strong>${vehicle.marca} ${vehicle.modelo}</strong><br>
+                            Categoría: ${vehicle.categoria_vehiculo} | 
+                            Combustible: ${vehicle.tipo_combustible}<br>
+                            Km anuales: ${(vehicle.km_anuales_promedio || 0).toLocaleString('es-ES')}
+                        </div>
+                        <div class="cae-value">
+                            €${opp.estimated_cae_value_eur.toLocaleString('es-ES', {maximumFractionDigits: 0})}
+                        </div>
+                        <div style="color: #06b6d4; margin-top: 5px; font-size: 1.1em; font-weight: 600;">
+                            ⚡ ${opp.estimated_kwh_savings.toLocaleString('es-ES', {maximumFractionDigits: 0})} kWh/año
+                        </div>
+                        <div style="font-size: 0.9em; color: #666; margin-top: 8px;">
+                            📊 Baseline: ${opp.cef_initial_kwh_per_100km.toFixed(1)} kWh/100km<br>
+                            📉 Optimizado: ${opp.cef_final_kwh_per_100km.toFixed(1)} kWh/100km (${reductionPercent}%)
+                        </div>
+                    </div>
+                `;
+            });
+        }
+        
+        function displayTRA020AllVehicles(vehicles, tra020Analysis) {
+            const container = document.getElementById('tra020AllVehicles');
+            if (!container) return;
+            container.innerHTML = '';
+
+            const analysisMap = {};
+            tra020Analysis.forEach(a => {
+                analysisMap[a.matricula] = a;
+            });
+
+            vehicles.forEach(vehicle => {
+                const analysis = analysisMap[vehicle.matricula];
+                if (!analysis) return;
+
+                const eligibleClass = analysis.eligible ? 'eligible' : 'not-eligible';
+                const badge = analysis.eligible ? 
+                    '<span class="badge tra-badge tra020">TRA020 ELEGIBLE</span>' : 
+                    '<span class="badge danger">NO ELEGIBLE</span>';
+                const reductionPercent = analysis.reduction_percent || 10;
+
+                container.innerHTML += `
+                    <div class="vehicle-card ${eligibleClass}">
+                        <div class="vehicle-header">
+                            <div class="vehicle-matricula">${vehicle.matricula}</div>
+                            ${badge}
+                        </div>
+                        <div class="vehicle-info">
+                            <strong>${vehicle.marca} ${vehicle.modelo}</strong><br>
+                            Tipo: ${vehicle.tipo_vehiculo} | 
+                            Categoría: ${vehicle.categoria_vehiculo} | 
+                            Combustible: ${vehicle.tipo_combustible}
+                            ${vehicle.km_anuales_promedio ? `<br>Km anuales: ${vehicle.km_anuales_promedio.toLocaleString('es-ES')}` : ''}
+                        </div>
+                        ${analysis.eligible ? `
+                            <div class="cae-value">
+                                €${analysis.estimated_cae_value_eur.toLocaleString('es-ES', {maximumFractionDigits: 0})}
+                            </div>
+                            <div style="color: #06b6d4; margin-top: 5px; font-weight: 600;">
+                                ⚡ ${analysis.estimated_kwh_savings.toLocaleString('es-ES', {maximumFractionDigits: 0})} kWh/año
+                            </div>
+                            <div style="font-size: 0.9em; color: #666; margin-top: 8px;">
+                                📊 Baseline: ${analysis.cef_initial_kwh_per_100km.toFixed(1)} kWh/100km<br>
+                                📉 Optimizado: ${analysis.cef_final_kwh_per_100km.toFixed(1)} kWh/100km (${reductionPercent}%)<br>
+                                🔄 Vida útil: 5 años
+                            </div>
+                        ` : `
+                            <div style="color: #dc2626; margin-top: 10px; font-size: 0.95em;">
+                                ${analysis.reasons ? analysis.reasons.join('; ') : 'No elegible'}
+                            </div>
+                        `}
+                    </div>
+                `;
+            });
+        }
+        
+        // TRA020 Simulator Functions
+        function initializeTRA020Simulator(tra020Vehicles) {
+            window.tra020VehiclesData = tra020Vehicles;
+            updateTRA020Simulation(10); // Initialize with 10%
+        }
+        
+        function updateTRA020Simulation(reductionPercent) {
+            // Update slider display
+            document.getElementById('tra020ReductionValue').textContent = `${reductionPercent}%`;
+            
+            if (!window.tra020VehiclesData || window.tra020VehiclesData.length === 0) {
+                return;
+            }
+            
+            const vehicles = window.tra020VehiclesData;
+            const reductionFactor = parseFloat(reductionPercent) / 100;
+            
+            let totalBaselineKwh = 0;
+            let totalOptimizedKwh = 0;
+            let totalSavingsKwh = 0;
+            let totalCAE = 0;
+            
+            vehicles.forEach(vehicle => {
+                const cefInitial = vehicle.cef_initial_kwh_per_100km || 0;
+                const kmAnuales = vehicle.vehicle_ref.km_anuales_promedio || 0;
+                
+                const cefFinal = cefInitial * (1 - reductionFactor);
+                const baselineAnnual = (cefInitial * kmAnuales) / 100;
+                const optimizedAnnual = (cefFinal * kmAnuales) / 100;
+                const annualSavings = baselineAnnual - optimizedAnnual;
+                const lifetimeSavings = annualSavings * 5; // 5 years
+                const caeValue = lifetimeSavings * 0.125; // €125/MWh
+                
+                totalBaselineKwh += cefInitial;
+                totalOptimizedKwh += cefFinal;
+                totalSavingsKwh += annualSavings;
+                totalCAE += caeValue;
+            });
+            
+            const avgBaseline = totalBaselineKwh / vehicles.length;
+            const avgOptimized = totalOptimizedKwh / vehicles.length;
+            
+            // Update simulator displays
+            document.getElementById('tra020BaselineAvg').textContent = avgBaseline.toFixed(1);
+            document.getElementById('tra020OptimizedAvg').textContent = avgOptimized.toFixed(1);
+            document.getElementById('tra020FleetSavings').textContent = totalSavingsKwh.toLocaleString('es-ES', {maximumFractionDigits: 0});
+            document.getElementById('tra020TotalCAE').textContent = `€${totalCAE.toLocaleString('es-ES', {maximumFractionDigits: 0})}`;
+        }
+
+        async function loadAnalytics() {
+            try {
+                console.log('Loading analytics for session:', SESSION_ID);
+                
+                const response = await fetch(`${API_BASE}/analytics`, {
+                    headers: {
+                        'X-Session-ID': SESSION_ID
+                    }
+                });
+                
+                const data = await response.json();
+                console.log('Analytics response:', data);
+                
+                if (!data.success) {
+                    throw new Error('Failed to load analytics');
+                }
+                
+                const analytics = data.analytics;
+                
+                // Check if there's no data
+                if (analytics.total_vehicles === 0 || analytics.message) {
+                    // Show friendly "no data" message instead of "Error"
+                    document.getElementById('analyticsTotalVehicles').textContent = '0';
+                    document.getElementById('analyticsEligibilityRate').textContent = '0%';
+                    document.getElementById('analyticsTotalCAE').textContent = '€0';
+                    document.getElementById('analyticsTotalKwh').textContent = '0 kWh';
+                    
+                    // Show message in sections
+                    const noDataMsg = '<div style="text-align: center; padding: 40px; color: #888;"><h3>📊 No hay datos para analizar</h3><p>Sube archivos PDF desde la pestaña de arriba para comenzar el análisis.</p><p style="margin-top: 20px;"><strong>Session ID:</strong> ' + SESSION_ID + '</p></div>';
+                    document.getElementById('analyticsByCategory').innerHTML = noDataMsg;
+                    document.getElementById('analyticsByFuel').innerHTML = '';
+                    document.getElementById('analyticsValueDistribution').innerHTML = '';
+                    document.getElementById('analyticsTopPerformers').innerHTML = '';
+                    document.getElementById('analyticsEligibilityFunnel').innerHTML = '';
+                    
+                    // Set all TRA values to 0
+                    ['tra050', 'tra010', 'tra020', 'combined'].forEach(tra => {
+                        document.getElementById(`analytics${tra.charAt(0).toUpperCase() + tra.slice(1)}Eligible`).textContent = '0';
+                        document.getElementById(`analytics${tra.charAt(0).toUpperCase() + tra.slice(1)}Value`).textContent = '€0';
+                        document.getElementById(`analytics${tra.charAt(0).toUpperCase() + tra.slice(1)}Kwh`).textContent = '0';
+                        if (tra !== 'combined') {
+                            document.getElementById(`analytics${tra.charAt(0).toUpperCase() + tra.slice(1)}Rate`).textContent = '0%';
+                        }
+                    });
+                    
+                    // Set averages to 0
+                    document.getElementById('analyticsAvgCAE').textContent = '€0';
+                    document.getElementById('analyticsAvgKwh').textContent = '0 kWh';
+                    document.getElementById('analyticsAvgKm').textContent = '0 km';
+                    document.getElementById('analyticsAvgAge').textContent = '0 años';
+                    
+                    return;
+                }
+                
+                // Update overview stats
+                document.getElementById('analyticsTotalVehicles').textContent = analytics.overview.total_vehicles;
+                document.getElementById('analyticsEligibilityRate').textContent = `${analytics.overview.eligibility_rate}%`;
+                document.getElementById('analyticsTotalCAE').textContent = 
+                    `€${analytics.overview.total_cae_eur.toLocaleString('es-ES', {maximumFractionDigits: 0})}`;
+                document.getElementById('analyticsTotalKwh').textContent = 
+                    `${analytics.overview.total_kwh_savings.toLocaleString('es-ES', {maximumFractionDigits: 0})} kWh`;
+                
+                // Update TRA measures comparison
+                document.getElementById('analyticsTra050Eligible').textContent = analytics.tra_measures.tra050.eligible;
+                document.getElementById('analyticsTra050Value').textContent = 
+                    `€${analytics.tra_measures.tra050.total_cae_eur.toLocaleString('es-ES', {maximumFractionDigits: 0})}`;
+                document.getElementById('analyticsTra050Kwh').textContent = 
+                    `${analytics.tra_measures.tra050.total_kwh_savings.toLocaleString('es-ES', {maximumFractionDigits: 0})}`;
+                document.getElementById('analyticsTra050Rate').textContent = `${analytics.tra_measures.tra050.eligibility_rate}%`;
+                
+                document.getElementById('analyticsTra010Eligible').textContent = analytics.tra_measures.tra010.eligible;
+                document.getElementById('analyticsTra010Value').textContent = 
+                    `€${analytics.tra_measures.tra010.total_cae_eur.toLocaleString('es-ES', {maximumFractionDigits: 0})}`;
+                document.getElementById('analyticsTra010Kwh').textContent = 
+                    `${analytics.tra_measures.tra010.total_kwh_savings.toLocaleString('es-ES', {maximumFractionDigits: 0})}`;
+                document.getElementById('analyticsTra010Rate').textContent = `${analytics.tra_measures.tra010.eligibility_rate}%`;
+                
+                document.getElementById('analyticsTra020Eligible').textContent = analytics.tra_measures.tra020.eligible;
+                document.getElementById('analyticsTra020Value').textContent = 
+                    `€${analytics.tra_measures.tra020.total_cae_eur.toLocaleString('es-ES', {maximumFractionDigits: 0})}`;
+                document.getElementById('analyticsTra020Kwh').textContent = 
+                    `${analytics.tra_measures.tra020.total_kwh_savings.toLocaleString('es-ES', {maximumFractionDigits: 0})}`;
+                document.getElementById('analyticsTra020Rate').textContent = `${analytics.tra_measures.tra020.eligibility_rate}%`;
+                
+                document.getElementById('analyticsCombinedEligible').textContent = analytics.tra_measures.combined.eligible;
+                document.getElementById('analyticsCombinedValue').textContent = 
+                    `€${analytics.tra_measures.combined.total_cae_eur.toLocaleString('es-ES', {maximumFractionDigits: 0})}`;
+                document.getElementById('analyticsCombinedKwh').textContent = 
+                    `${analytics.tra_measures.combined.total_kwh_savings.toLocaleString('es-ES', {maximumFractionDigits: 0})}`;
+                
+                // Update averages
+                document.getElementById('analyticsAvgCAE').textContent = 
+                    `€${analytics.averages.cae_per_vehicle.toLocaleString('es-ES', {maximumFractionDigits: 0})}`;
+                document.getElementById('analyticsAvgKwh').textContent = 
+                    `${analytics.averages.kwh_per_vehicle.toLocaleString('es-ES', {maximumFractionDigits: 0})} kWh`;
+                document.getElementById('analyticsAvgKm').textContent = 
+                    `${analytics.averages.km_annual.toLocaleString('es-ES', {maximumFractionDigits: 0})} km`;
+                document.getElementById('analyticsAvgAge').textContent = 
+                    `${analytics.averages.fleet_age_years.toFixed(1)} años`;
+                
+                // Display by category
+                const categoryHTML = analytics.by_category.map(cat => `
+                    <div style="display: flex; justify-content: space-between; padding: 15px; background: rgba(255,255,255,0.05); border-radius: 10px; margin-bottom: 10px;">
+                        <div>
+                            <strong style="font-size: 1.2em;">${cat._id || 'Sin categoría'}</strong>
+                            <div style="color: #888; font-size: 0.9em; margin-top: 5px;">
+                                ${cat.avg_km ? `Promedio: ${Math.round(cat.avg_km).toLocaleString('es-ES')} km/año` : ''}
+                            </div>
+                        </div>
+                        <div style="text-align: right;">
+                            <div style="font-size: 2em; font-weight: 700; color: #3b82f6;">${cat.count}</div>
+                            <div style="color: #888; font-size: 0.9em;">vehículos</div>
+                        </div>
+                    </div>
+                `).join('');
+                document.getElementById('analyticsByCategory').innerHTML = categoryHTML || '<p style="color: #888;">No hay datos disponibles</p>';
+                
+                // Display by fuel
+                const fuelHTML = analytics.by_fuel.map(fuel => `
+                    <div style="display: flex; justify-content: space-between; padding: 15px; background: rgba(255,255,255,0.05); border-radius: 10px; margin-bottom: 10px;">
+                        <strong style="font-size: 1.2em;">${fuel._id || 'Sin especificar'}</strong>
+                        <div style="text-align: right;">
+                            <div style="font-size: 2em; font-weight: 700; color: #10b981;">${fuel.count}</div>
+                            <div style="color: #888; font-size: 0.9em;">vehículos</div>
+                        </div>
+                    </div>
+                `).join('');
+                document.getElementById('analyticsByFuel').innerHTML = fuelHTML || '<p style="color: #888;">No hay datos disponibles</p>';
+                
+                // Display value distribution
+                const distHTML = analytics.value_distribution.map(range => {
+                    const percentage = analytics.overview.total_vehicles > 0 
+                        ? (range.count / analytics.overview.total_vehicles * 100).toFixed(1) 
+                        : 0;
+                    return `
+                        <div style="margin-bottom: 15px;">
+                            <div style="display: flex; justify-content: space-between; margin-bottom: 5px;">
+                                <span><strong>${range.range}</strong></span>
+                                <span>${range.count} vehículos (${percentage}%)</span>
+                            </div>
+                            <div style="background: rgba(255,255,255,0.1); height: 30px; border-radius: 15px; overflow: hidden;">
+                                <div style="background: linear-gradient(90deg, #3b82f6 0%, #8b5cf6 100%); height: 100%; width: ${percentage}%; transition: width 0.3s;"></div>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+                document.getElementById('analyticsValueDistribution').innerHTML = distHTML || '<p style="color: #888;">No hay datos disponibles</p>';
+                
+                // Display top performers
+                const topHTML = analytics.top_performers.map((v, index) => {
+                    const medal = index === 0 ? '🥇' : index === 1 ? '🥈' : index === 2 ? '🥉' : '🏅';
+                    const traColor = v.tra_measure === 'TRA050' ? '#3b82f6' : v.tra_measure === 'TRA010' ? '#10b981' : '#06b6d4';
+                    return `
+                        <div style="display: flex; justify-content: space-between; align-items: center; padding: 15px; background: rgba(255,255,255,0.05); border-radius: 10px; margin-bottom: 10px;">
+                            <div style="display: flex; align-items: center; gap: 15px;">
+                                <span style="font-size: 2em;">${medal}</span>
+                                <div>
+                                    <strong style="font-size: 1.1em;">${v.matricula}</strong>
+                                    <div style="color: ${traColor}; font-size: 0.9em; margin-top: 3px;">${v.tra_measure}</div>
+                                </div>
+                            </div>
+                            <div style="text-align: right;">
+                                <div style="font-size: 1.3em; font-weight: 700; color: ${traColor};">
+                                    €${v.cae_value.toLocaleString('es-ES', {maximumFractionDigits: 0})}
+                                </div>
+                                <div style="color: #888; font-size: 0.85em;">${v.kwh_savings.toLocaleString('es-ES', {maximumFractionDigits: 0})} kWh</div>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+                document.getElementById('analyticsTopPerformers').innerHTML = topHTML || '<p style="color: #888;">No hay datos disponibles</p>';
+                
+                // Display eligibility funnel
+                const funnelHTML = `
+                    <div style="max-width: 600px; margin: 0 auto;">
+                        <div style="background: rgba(59, 130, 246, 0.1); padding: 20px; border-radius: 10px; margin-bottom: 15px;">
+                            <div style="display: flex; justify-content: space-between; align-items: center;">
+                                <span style="font-size: 1.1em;">Total Vehículos Analizados</span>
+                                <strong style="font-size: 1.5em; color: #3b82f6;">${analytics.overview.total_vehicles}</strong>
+                            </div>
+                        </div>
+                        <div style="text-align: center; color: #666; margin: 10px 0;">↓</div>
+                        <div style="background: rgba(16, 185, 129, 0.1); padding: 20px; border-radius: 10px; margin-bottom: 15px; margin-left: 20px; margin-right: 20px;">
+                            <div style="display: flex; justify-content: space-between; align-items: center;">
+                                <span style="font-size: 1.1em;">Elegibles (Al menos 1 TRA)</span>
+                                <strong style="font-size: 1.5em; color: #10b981;">${analytics.overview.total_eligible}</strong>
+                            </div>
+                            <div style="color: #666; font-size: 0.9em; margin-top: 5px;">
+                                ${analytics.overview.eligibility_rate}% de la flota
+                            </div>
+                        </div>
+                        <div style="text-align: center; color: #666; margin: 10px 0;">↓</div>
+                        <div style="background: rgba(139, 92, 246, 0.1); padding: 20px; border-radius: 10px; margin-left: 40px; margin-right: 40px;">
+                            <div style="display: flex; justify-content: space-between; align-items: center;">
+                                <span style="font-size: 1.1em;">Valor Total CAE</span>
+                                <strong style="font-size: 1.5em; color: #8b5cf6;">
+                                    €${analytics.overview.total_cae_eur.toLocaleString('es-ES', {maximumFractionDigits: 0})}
+                                </strong>
+                            </div>
+                            <div style="color: #666; font-size: 0.9em; margin-top: 5px;">
+                                ${analytics.overview.total_kwh_savings.toLocaleString('es-ES', {maximumFractionDigits: 0})} kWh ahorro anual
+                            </div>
+                        </div>
+                    </div>
+                `;
+                document.getElementById('analyticsEligibilityFunnel').innerHTML = funnelHTML;
+                
+                // Initialize all charts
+                if (typeof window.initializeAnalyticsCharts === 'function') {
+                    window.initializeAnalyticsCharts(analytics);
+                }
+                
+            } catch (error) {
+                console.error('Error loading analytics:', error);
+                
+                // Show user-friendly error with session info
+                document.getElementById('analyticsTotalVehicles').textContent = '0';
+                document.getElementById('analyticsEligibilityRate').textContent = '0%';
+                document.getElementById('analyticsTotalCAE').textContent = '€0';
+                document.getElementById('analyticsTotalKwh').textContent = '0 kWh';
+                
+                const errorMsg = '<div style="text-align: center; padding: 40px; color: #ef4444;"><h3>⚠️ Error al cargar analytics</h3><p>' + error.message + '</p><p style="margin-top: 20px;"><strong>Session ID:</strong> ' + SESSION_ID + '</p><button onclick="loadAnalytics()" style="margin-top: 20px; padding: 10px 20px; background: #3b82f6; color: white; border: none; border-radius: 8px; cursor: pointer;">Reintentar</button></div>';
+                document.getElementById('analyticsByCategory').innerHTML = errorMsg;
+            }
+        }
+
+        function sendWhatsAppMessage() {
+            const phone = '+34695651093';
+            
+            // Refresh WhatsApp section data before sending
+            updateWhatsAppSection();
+            
+            // Format CAE value for message
+            const caeValue = fleetData.totalCAE > 0 
+                ? new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(fleetData.totalCAE)
+                : '€0';
+            
+            // Build vehicle details if available
+            let vehicleDetails = '';
+            if (fleetData.topVehicles && fleetData.topVehicles.length > 0) {
+                vehicleDetails = '\n\n🏆 Top 3 Oportunidades:\n';
+                fleetData.topVehicles.slice(0, 3).forEach((v, i) => {
+                    const medal = ['🥇', '🥈', '🥉'][i];
+                    const vehValue = new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(v.value);
+                    const kwhValue = v.kwh.toLocaleString('es-ES', {maximumFractionDigits: 0});
+                    vehicleDetails += `${medal} ${v.matricula} - ${v.marca} ${v.modelo}\n`;
+                    vehicleDetails += `   Categoría: ${v.categoria} | ${v.fuel}\n`;
+                    vehicleDetails += `   CAE: ${vehValue} | Ahorro: ${kwhValue} kWh/año\n\n`;
+                });
+            }
+            
+            // Calculate eligibility percentage
+            const eligibilityRate = fleetData.totalVehicles > 0 
+                ? ((fleetData.eligibleVehicles / fleetData.totalVehicles) * 100).toFixed(0)
+                : 0;
+            const tra010EligibilityRate = fleetData.totalVehicles > 0 && fleetData.tra010Eligible
+                ? ((fleetData.tra010Eligible / fleetData.totalVehicles) * 100).toFixed(0)
+                : 0;
+            
+            // Include TRA010 information if available
+            let tra010Info = '';
+            if (fleetData.tra010CAE && fleetData.tra010CAE > 0) {
+                const tra010CaeValue = new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(fleetData.tra010CAE);
+                const tra050CaeValue = new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(fleetData.tra050CAE || 0);
+                tra010Info = `\n🔧 TRA010 (Neumáticos eficientes): ${fleetData.tra010Eligible || 0} elegibles (${tra010EligibilityRate}%)\n` +
+                             `   Valor TRA010: ${tra010CaeValue}\n` +
+                             `   Valor TRA050: ${tra050CaeValue}\n`;
+            }
+            
+            // Compose comprehensive message with combined data
+            const message = `¡Hola! 👋\n\n` +
+                `Me gustaría que procesaras estos CAE para mí.\n\n` +
+                `📊 RESUMEN DE MI FLOTA:\n` +
+                `━━━━━━━━━━━━━━━━━━━━\n` +
+                `🚗 Total vehículos: ${fleetData.totalVehicles}\n` +
+                `✅ Elegibles TRA050 (Electrificación): ${fleetData.eligibleVehicles} (${eligibilityRate}%)${tra010Info}\n` +
+                `💰 Valor total CAE COMBINADO: ${caeValue}\n` +
+                `   ✨ Medidas apilables - Valor acumulable\n` +
+                `${vehicleDetails}` +
+                `📋 INFORMACIÓN ADICIONAL:\n` +
+                `━━━━━━━━━━━━━━━━━━━━\n` +
+                `• TRA050: Sustitución por vehículo eléctrico (10 años)\n` +
+                `• TRA010: Neumáticos de alta eficiencia (3 años)\n` +
+                `• Cálculo basado en precio conservador: €125/MWh\n` +
+                `• Rango de mercado 2026: €115-140/MWh\n` +
+                `• Metodología: Fichas TRA050 y TRA010 MITECO\n\n` +
+                `¿Podemos hablar sobre cómo proceder con la verificación y tramitación de estos CAE?\n\n` +
+                `¡Gracias! 😊`;
+            
+            // Encode and open WhatsApp
+            const encodedMessage = encodeURIComponent(message);
+            const whatsappURL = `https://wa.me/${phone.replace(/[^0-9]/g, '')}?text=${encodedMessage}`;
+            
+            window.open(whatsappURL, '_blank');
+        }
+        
+        // Export fleet report
+        function exportFleetReport() {
+            if (!fleetData.totalVehicles || fleetData.totalVehicles === 0) {
+                alert('No hay datos para exportar. Por favor, carga vehículos primero.');
+                return;
+            }
+            
+            // Generate report data
+            const reportData = {
+                fecha_generacion: new Date().toLocaleString('es-ES'),
+                resumen_flota: {
+                    total_vehiculos: fleetData.totalVehicles,
+                    elegibles_tra050: fleetData.eligibleVehicles,
+                    valor_total_cae_eur: fleetData.totalCAE,
+                    porcentaje_elegibilidad: ((fleetData.eligibleVehicles / fleetData.totalVehicles) * 100).toFixed(1) + '%'
+                },
+                top_oportunidades: fleetData.topVehicles.map((v, i) => ({
+                    ranking: i + 1,
+                    matricula: v.matricula,
+                    marca_modelo: v.marca + ' ' + v.modelo,
+                    categoria: v.categoria,
+                    combustible: v.fuel,
+                    valor_cae_eur: v.value,
+                    ahorro_kwh_anual: v.kwh
+                })),
+                parametros_calculo: {
+                    precio_base: '€125/MWh',
+                    rango_mercado: '€115-140/MWh',
+                    vida_util: '10 años',
+                    fuente: 'TRA050 MITECO 2026'
+                },
+                aviso_legal: 'Estimaciones preliminares. No sustituye dictamen ENAC ni verificación oficial.'
+            };
+            
+            // Download as JSON
+            const blob = new Blob([JSON.stringify(reportData, null, 2)], {type: 'application/json'});
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `informe_cae_${new Date().toISOString().split('T')[0]}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+            
+            alert('✅ Informe exportado correctamente.\n\n📄 El archivo JSON puede convertirse a PDF para enviar a delegados.');
+        }
+        
+        // Contact delegate via WhatsApp
+        function contactDelegate() {
+            sendWhatsAppMessage();
+        }
+        
+        // Store original data for filtering
+        let originalOpportunities = [];
+        
+        // Apply sort and filter
+        function applySortFilter() {
+            const sortBy = document.getElementById('sortBy').value;
+            const filterCategory = document.getElementById('filterCategory').value;
+            const filterFuel = document.getElementById('filterFuel').value;
+            
+            if (originalOpportunities.length === 0) return;
+            
+            // Filter
+            let filtered = originalOpportunities.filter(opp => {
+                const vehicle = opp.vehicle_ref;
+                
+                // Category filter
+                if (filterCategory !== 'all' && vehicle.categoria_vehiculo !== filterCategory) {
+                    return false;
+                }
+                
+                // Fuel filter
+                if (filterFuel !== 'all' && vehicle.tipo_combustible !== filterFuel) {
+                    return false;
+                }
+                
+                return true;
+            });
+            
+            // Sort
+            filtered.sort((a, b) => {
+                switch(sortBy) {
+                    case 'cae_desc':
+                        return b.estimated_cae_value_eur - a.estimated_cae_value_eur;
+                    case 'cae_asc':
+                        return a.estimated_cae_value_eur - b.estimated_cae_value_eur;
+                    case 'kwh_desc':
+                        return b.estimated_kwh_savings - a.estimated_kwh_savings;
+                    case 'km_desc':
+                        return (b.vehicle_ref.km_anuales_promedio || 0) - (a.vehicle_ref.km_anuales_promedio || 0);
+                    default:
+                        return 0;
+                }
+            });
+            
+            // Re-display
+            displayTopOpportunities(filtered);
+        }
+
+        // Load data on page load
+        window.addEventListener('load', loadData);
+    </script>
+</body>
+</html>
+
+    <style>
+        /* Map Control Buttons */
+        .map-filter-btn, .map-zoom-btn {
+            display: block;
+            width: 100%;
+            margin-bottom: 5px;
+            padding: 8px 12px;
+            background: white;
+            color: #0f172a;
+            border: 2px solid #e5e7eb;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 500;
+            transition: all 0.2s;
+            text-align: center;
+        }
+        
+        .map-filter-btn:hover, .map-zoom-btn:hover {
+            background: #f8fafc;
+            transform: translateY(-1px);
+        }
+        
+        .map-filter-btn.active {
+            background: #3b82f6;
+            color: white;
+            border-color: #3b82f6;
+        }
+        
+        .map-filter-btn.tra050.active {
+            background: #10b981;
+            border-color: #10b981;
+        }
+        
+        .map-filter-btn.tra010.active {
+            background: #3b82f6;
+            border-color: #3b82f6;
+        }
+        
+        .map-filter-btn.tra020.active {
+            background: #f59e0b;
+            border-color: #f59e0b;
+        }
+        
+        .map-zoom-btn {
+            background: #e5e7eb;
+            border-color: #e5e7eb;
+        }
+        
+        .map-zoom-btn:hover {
+            background: #d1d5db;
+        }
+    </style>

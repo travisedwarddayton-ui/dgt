@@ -1,0 +1,1109 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ayudaselectricas.AI - Análisis CAE Inteligente</title>
+    
+    <!-- Chart.js for visualizations -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    
+    <!-- Leaflet.js for maps -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    
+    <!-- Analytics Charts Script -->
+    <script src="/static/analytics_v2_loader_dgt_fixed.js" defer></script>
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: linear-gradient(135deg, #0a0e27 0%, #1a1f3a 50%, #2d1b69 100%);
+            min-height: 100vh;
+            padding: 20px;
+            position: relative;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: 
+                radial-gradient(circle at 20% 30%, rgba(139, 92, 246, 0.15) 0%, transparent 50%),
+                radial-gradient(circle at 80% 70%, rgba(16, 185, 129, 0.15) 0%, transparent 50%),
+                radial-gradient(circle at 50% 50%, rgba(59, 130, 246, 0.1) 0%, transparent 70%);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            position: relative;
+            z-index: 1;
+        }
+
+        .header {
+            background: linear-gradient(135deg, rgba(139, 92, 246, 0.1) 0%, rgba(16, 185, 129, 0.1) 100%);
+            backdrop-filter: blur(20px);
+            padding: 40px;
+            border-radius: 20px;
+            margin-bottom: 40px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+            text-align: center;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .header::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(139, 92, 246, 0.1) 0%, transparent 70%);
+            animation: pulse 4s ease-in-out infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); opacity: 0.5; }
+            50% { transform: scale(1.1); opacity: 0.8; }
+        }
+
+        .header h1 {
+            background: linear-gradient(135deg, #10b981 0%, #3b82f6 50%, #8b5cf6 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            font-size: 3.5em;
+            margin-bottom: 15px;
+            font-weight: 900;
+            letter-spacing: -2px;
+            position: relative;
+            z-index: 1;
+            text-shadow: 0 0 30px rgba(16, 185, 129, 0.3);
+        }
+
+        .brand-ai {
+            background: linear-gradient(135deg, #10b981 0%, #06b6d4 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            font-weight: 900;
+            position: relative;
+        }
+
+        .brand-ai::after {
+            content: '';
+            position: absolute;
+            bottom: -5px;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: linear-gradient(90deg, transparent, #10b981, transparent);
+            animation: shimmer 2s infinite;
+        }
+
+        @keyframes shimmer {
+            0%, 100% { opacity: 0.3; }
+            50% { opacity: 1; }
+        }
+
+        .header p {
+            color: rgba(255, 255, 255, 0.8);
+            font-size: 1.3em;
+            font-weight: 500;
+            position: relative;
+            z-index: 1;
+            text-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
+        }
+
+        /* Workflow Steps */
+        .workflow-steps {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            margin-bottom: 40px;
+            flex-wrap: wrap;
+        }
+
+        .workflow-step {
+            background: rgba(255, 255, 255, 0.9);
+            padding: 20px 30px;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s;
+            position: relative;
+            min-width: 200px;
+            text-align: center;
+        }
+
+        .workflow-step:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+        }
+
+        .workflow-step.active {
+            background: linear-gradient(135deg, #10b981 0%, #3b82f6 50%, #8b5cf6 100%);
+            color: white;
+            box-shadow: 0 10px 30px rgba(16, 185, 129, 0.4);
+            transform: translateY(-5px);
+        }
+
+        .workflow-step .step-number {
+            display: inline-block;
+            width: 40px;
+            height: 40px;
+            line-height: 40px;
+            border-radius: 50%;
+            background: rgba(59, 130, 246, 0.2);
+            font-weight: bold;
+            font-size: 1.2em;
+            margin-bottom: 10px;
+        }
+
+        .workflow-step.active .step-number {
+            background: rgba(255, 255, 255, 0.3);
+        }
+
+        .workflow-step .step-title {
+            font-size: 1.1em;
+            font-weight: 600;
+        }
+
+        /* Content Sections */
+        .content-section {
+            display: none;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            padding: 40px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+            animation: fadeIn 0.5s;
+        }
+
+        .content-section.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Step 1: Upload */
+        .upload-area {
+            border: 3px dashed #3b82f6;
+            border-radius: 15px;
+            padding: 60px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            background: rgba(59, 130, 246, 0.05);
+        }
+
+        .upload-area:hover {
+            border-color: #8b5cf6;
+            background: rgba(139, 92, 246, 0.05);
+        }
+
+        .upload-area.dragover {
+            border-color: #10b981;
+            background: rgba(16, 185, 129, 0.1);
+        }
+
+        .upload-icon {
+            font-size: 4em;
+            margin-bottom: 20px;
+        }
+
+        .upload-text {
+            font-size: 1.3em;
+            color: #333;
+            margin-bottom: 10px;
+        }
+
+        .upload-subtext {
+            color: #666;
+            font-size: 0.95em;
+        }
+
+        #fileInput {
+            display: none;
+        }
+
+        .uploaded-files {
+            margin-top: 30px;
+        }
+
+        .file-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 10px;
+            margin-bottom: 10px;
+        }
+
+        .file-info {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .file-icon {
+            font-size: 2em;
+        }
+
+        .file-name {
+            font-weight: 600;
+            color: #333;
+        }
+
+        .file-size {
+            color: #666;
+            font-size: 0.9em;
+        }
+
+        .file-remove {
+            background: #ef4444;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+
+        .file-remove:hover {
+            background: #dc2626;
+        }
+
+        /* Step 2: Summary */
+        .tra-summary-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 25px;
+            margin-bottom: 30px;
+        }
+
+        .tra-card {
+            background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%);
+            padding: 25px;
+            border-radius: 15px;
+            border-left: 5px solid #3b82f6;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        .tra-card.tra050 {
+            background: linear-gradient(135deg, #f0fdf4 0%, #dcfce7 100%);
+            border-left-color: #10b981;
+        }
+
+        .tra-card.tra010 {
+            background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%);
+            border-left-color: #3b82f6;
+        }
+
+        .tra-card.tra020 {
+            background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%);
+            border-left-color: #f59e0b;
+        }
+
+        .tra-card-header {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .tra-icon {
+            font-size: 2.5em;
+        }
+
+        .tra-title {
+            font-size: 1.3em;
+            font-weight: 700;
+            color: #1f2937;
+        }
+
+        .tra-subtitle {
+            color: #6b7280;
+            font-size: 0.9em;
+        }
+
+        .tra-stats {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .tra-stat {
+            text-align: center;
+        }
+
+        .tra-stat-value {
+            font-size: 2em;
+            font-weight: 700;
+            color: #1f2937;
+        }
+
+        .tra-stat-label {
+            color: #6b7280;
+            font-size: 0.85em;
+            margin-top: 5px;
+        }
+
+        .tra-divider {
+            height: 1px;
+            background: rgba(0, 0, 0, 0.1);
+            margin: 20px 0;
+        }
+
+        .tra-details {
+            display: grid;
+            gap: 10px;
+        }
+
+        .tra-detail-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px;
+            background: rgba(255, 255, 255, 0.6);
+            border-radius: 8px;
+        }
+
+        .tra-detail-label {
+            color: #6b7280;
+            font-size: 0.9em;
+        }
+
+        .tra-detail-value {
+            font-weight: 600;
+            color: #1f2937;
+        }
+
+        /* WhatsApp Button */
+        .whatsapp-section {
+            text-align: center;
+            margin-top: 40px;
+            padding: 30px;
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            border-radius: 15px;
+            color: white;
+        }
+
+        .whatsapp-button {
+            background: white;
+            color: #10b981;
+            border: none;
+            padding: 20px 50px;
+            font-size: 1.3em;
+            font-weight: 700;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            display: inline-flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .whatsapp-button:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 40px rgba(0, 0, 0, 0.3);
+        }
+
+        .whatsapp-icon {
+            font-size: 1.5em;
+        }
+
+        /* Step 3: Analytics */
+        .analytics-grid {
+            display: grid;
+            gap: 25px;
+        }
+
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .kpi-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        .kpi-card.green { background: linear-gradient(135deg, #10b981 0%, #059669 100%); }
+        .kpi-card.orange { background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%); }
+        .kpi-card.blue { background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%); }
+
+        .kpi-icon {
+            font-size: 2em;
+            margin-bottom: 10px;
+            opacity: 0.9;
+        }
+
+        .kpi-value {
+            font-size: 2.5em;
+            font-weight: 700;
+            margin-bottom: 5px;
+        }
+
+        .kpi-label {
+            font-size: 0.95em;
+            opacity: 0.9;
+        }
+
+        .chart-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+            gap: 25px;
+            margin-bottom: 30px;
+        }
+
+        .chart-card {
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        .chart-title {
+            font-size: 1.2em;
+            font-weight: 600;
+            color: #1f2937;
+            margin-bottom: 20px;
+        }
+
+        .chart-container {
+            position: relative;
+            height: 300px;
+        }
+
+        .map-container {
+            width: 100%;
+            height: 500px;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        /* Navigation Buttons */
+        .nav-buttons {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 30px;
+            gap: 20px;
+        }
+
+        .btn {
+            padding: 15px 30px;
+            font-size: 1.1em;
+            font-weight: 600;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s;
+            flex: 1;
+            max-width: 200px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #10b981 0%, #3b82f6 50%, #8b5cf6 100%);
+            color: white;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn-primary::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.3), transparent);
+            transition: left 0.5s;
+        }
+
+        .btn-primary:hover::before {
+            left: 100%;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 25px rgba(16, 185, 129, 0.4);
+        }
+
+        .btn-secondary {
+            background: #e5e7eb;
+            color: #374151;
+        }
+
+        .btn-secondary:hover {
+            background: #d1d5db;
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none !important;
+        }
+
+        /* Loading State */
+        .loading {
+            text-align: center;
+            padding: 40px;
+        }
+
+        .spinner {
+            border: 4px solid rgba(59, 130, 246, 0.1);
+            border-top: 4px solid #3b82f6;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .workflow-steps {
+                flex-direction: column;
+            }
+            
+            .chart-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .nav-buttons {
+                flex-direction: column;
+            }
+            
+            .btn {
+                max-width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <h1>⚡ ayudaselectricas<span class="brand-ai">.AI</span></h1>
+            <p>🚀 Tu Asistente Inteligente para Ayudas Eléctricas</p>
+        </div>
+
+        <!-- Workflow Steps -->
+        <div class="workflow-steps">
+            <div class="workflow-step active" onclick="goToStep(1)" data-step="1">
+                <div class="step-number">1</div>
+                <div class="step-title">📤 Subir Documentos</div>
+            </div>
+            <div class="workflow-step" onclick="goToStep(2)" data-step="2">
+                <div class="step-number">2</div>
+                <div class="step-title">📊 Resumen & WhatsApp</div>
+            </div>
+            <div class="workflow-step" onclick="goToStep(3)" data-step="3">
+                <div class="step-number">3</div>
+                <div class="step-title">📈 Panel Analytics</div>
+            </div>
+        </div>
+
+        <!-- Step 1: Upload Documents -->
+        <div class="content-section active" id="step1">
+            <h2 style="margin-bottom: 30px; color: #1f2937;">📤 Paso 1: Subir Documentos ITV</h2>
+            
+            <div class="upload-area" id="uploadArea" onclick="document.getElementById('fileInput').click()">
+                <div class="upload-icon">📄</div>
+                <div class="upload-text">Arrastra archivos PDF aquí o haz clic para seleccionar</div>
+                <div class="upload-subtext">Análisis inteligente de informes ITV • Resultados en segundos</div>
+            </div>
+            
+            <input type="file" id="fileInput" accept=".pdf" multiple>
+            
+            <div class="uploaded-files" id="uploadedFiles" style="display: none;">
+                <h3 style="margin-bottom: 15px; color: #1f2937;">📋 Archivos Subidos</h3>
+                <div id="filesList"></div>
+            </div>
+
+            <div class="nav-buttons">
+                <button class="btn btn-secondary" disabled>← Anterior</button>
+                <button class="btn btn-primary" id="nextToSummary" onclick="goToStep(2)" disabled>Siguiente →</button>
+            </div>
+        </div>
+
+        <!-- Step 2: Summary & WhatsApp -->
+        <div class="content-section" id="step2">
+            <h2 style="margin-bottom: 30px; color: #1f2937;">📊 Paso 2: Resumen de Elegibilidad TRA</h2>
+            
+            <div class="loading" id="summaryLoading">
+                <div class="spinner"></div>
+                <p>Analizando vehículos...</p>
+            </div>
+
+            <div id="summaryContent" style="display: none;">
+                <div class="tra-summary-grid">
+                    <!-- TRA050 Card -->
+                    <div class="tra-card tra050">
+                        <div class="tra-card-header">
+                            <div class="tra-icon">🔋</div>
+                            <div>
+                                <div class="tra-title">TRA050</div>
+                                <div class="tra-subtitle">Electrificación</div>
+                            </div>
+                        </div>
+                        <div class="tra-stats">
+                            <div class="tra-stat">
+                                <div class="tra-stat-value" id="tra050Eligible">-</div>
+                                <div class="tra-stat-label">Elegibles</div>
+                            </div>
+                            <div class="tra-stat">
+                                <div class="tra-stat-value" id="tra050Rate">-%</div>
+                                <div class="tra-stat-label">Tasa</div>
+                            </div>
+                        </div>
+                        <div class="tra-divider"></div>
+                        <div class="tra-details">
+                            <div class="tra-detail-row">
+                                <span class="tra-detail-label">Valor CAE</span>
+                                <span class="tra-detail-value" id="tra050Value">€0</span>
+                            </div>
+                            <div class="tra-detail-row">
+                                <span class="tra-detail-label">Ahorro kWh/año</span>
+                                <span class="tra-detail-value" id="tra050Kwh">0</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- TRA010 Card -->
+                    <div class="tra-card tra010">
+                        <div class="tra-card-header">
+                            <div class="tra-icon">🛞</div>
+                            <div>
+                                <div class="tra-title">TRA010</div>
+                                <div class="tra-subtitle">Neumáticos</div>
+                            </div>
+                        </div>
+                        <div class="tra-stats">
+                            <div class="tra-stat">
+                                <div class="tra-stat-value" id="tra010Eligible">-</div>
+                                <div class="tra-stat-label">Elegibles</div>
+                            </div>
+                            <div class="tra-stat">
+                                <div class="tra-stat-value" id="tra010Rate">-%</div>
+                                <div class="tra-stat-label">Tasa</div>
+                            </div>
+                        </div>
+                        <div class="tra-divider"></div>
+                        <div class="tra-details">
+                            <div class="tra-detail-row">
+                                <span class="tra-detail-label">Valor CAE</span>
+                                <span class="tra-detail-value" id="tra010Value">€0</span>
+                            </div>
+                            <div class="tra-detail-row">
+                                <span class="tra-detail-label">Ahorro kWh/año</span>
+                                <span class="tra-detail-value" id="tra010Kwh">0</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- TRA020 Card -->
+                    <div class="tra-card tra020">
+                        <div class="tra-card-header">
+                            <div class="tra-icon">📡</div>
+                            <div>
+                                <div class="tra-title">TRA020</div>
+                                <div class="tra-subtitle">Telemática</div>
+                            </div>
+                        </div>
+                        <div class="tra-stats">
+                            <div class="tra-stat">
+                                <div class="tra-stat-value" id="tra020Eligible">-</div>
+                                <div class="tra-stat-label">Elegibles</div>
+                            </div>
+                            <div class="tra-stat">
+                                <div class="tra-stat-value" id="tra020Rate">-%</div>
+                                <div class="tra-stat-label">Tasa</div>
+                            </div>
+                        </div>
+                        <div class="tra-divider"></div>
+                        <div class="tra-details">
+                            <div class="tra-detail-row">
+                                <span class="tra-detail-label">Valor CAE</span>
+                                <span class="tra-detail-value" id="tra020Value">€0</span>
+                            </div>
+                            <div class="tra-detail-row">
+                                <span class="tra-detail-label">Ahorro kWh/año</span>
+                                <span class="tra-detail-value" id="tra020Kwh">0</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- WhatsApp Section -->
+                <div class="whatsapp-section">
+                    <h2 style="margin-bottom: 15px;">💬 Enviar Informe por WhatsApp</h2>
+                    <p style="margin-bottom: 25px; opacity: 0.9;">Recibe tu análisis completo al instante</p>
+                    <button class="whatsapp-button" onclick="sendWhatsAppReport()">
+                        <span class="whatsapp-icon">📱</span>
+                        Enviar Informe WhatsApp
+                    </button>
+                </div>
+            </div>
+
+            <div class="nav-buttons">
+                <button class="btn btn-secondary" onclick="goToStep(1)">← Anterior</button>
+                <button class="btn btn-primary" onclick="goToStep(3)">Ver Analytics →</button>
+            </div>
+        </div>
+
+        <!-- Step 3: Analytics Dashboard -->
+        <div class="content-section" id="step3">
+            <h2 style="margin-bottom: 30px; color: #1f2937;">📈 Paso 3: Panel de Analytics Completo</h2>
+            
+            <!-- KPI Cards -->
+            <div class="kpi-grid">
+                <div class="kpi-card">
+                    <div class="kpi-icon">🚗</div>
+                    <div class="kpi-value" id="kpiTotalVehicles">-</div>
+                    <div class="kpi-label">Total Vehículos</div>
+                </div>
+                <div class="kpi-card green">
+                    <div class="kpi-icon">✅</div>
+                    <div class="kpi-value" id="kpiEligibilityRate">-%</div>
+                    <div class="kpi-label">Tasa de Elegibilidad</div>
+                </div>
+                <div class="kpi-card orange">
+                    <div class="kpi-icon">💰</div>
+                    <div class="kpi-value" id="kpiTotalCAE">€0</div>
+                    <div class="kpi-label">Valor CAE Total</div>
+                </div>
+                <div class="kpi-card blue">
+                    <div class="kpi-icon">⚡</div>
+                    <div class="kpi-value" id="kpiTotalKwh">0</div>
+                    <div class="kpi-label">Ahorro Total kWh</div>
+                </div>
+            </div>
+
+            <!-- Charts Grid -->
+            <div class="chart-grid">
+                <div class="chart-card">
+                    <h3 class="chart-title">📊 Distribución TRA</h3>
+                    <div class="chart-container">
+                        <canvas id="traDonutChart"></canvas>
+                    </div>
+                </div>
+                
+                <div class="chart-card">
+                    <h3 class="chart-title">🎯 Elegibilidad Global</h3>
+                    <div class="chart-container">
+                        <canvas id="eligibilityGaugeChart"></canvas>
+                    </div>
+                </div>
+                
+                <div class="chart-card">
+                    <h3 class="chart-title">🏆 Top 10 Vehículos por CAE</h3>
+                    <div class="chart-container">
+                        <canvas id="topVehiclesChart"></canvas>
+                    </div>
+                </div>
+                
+                <div class="chart-card">
+                    <h3 class="chart-title">📈 Categorías de Vehículos</h3>
+                    <div class="chart-container">
+                        <canvas id="categoriesBarChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Map -->
+            <div class="chart-card" style="margin-bottom: 30px;">
+                <h3 class="chart-title">🗺️ Distribución Geográfica por Estación ITV</h3>
+                <div id="mapContainer" class="map-container"></div>
+            </div>
+
+            <div class="nav-buttons">
+                <button class="btn btn-secondary" onclick="goToStep(2)">← Anterior</button>
+                <button class="btn btn-primary" onclick="goToStep(1)">Nuevo Análisis →</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Session Management
+        let SESSION_ID = localStorage.getItem('cae_session_id');
+        if (!SESSION_ID) {
+            SESSION_ID = 'session_' + Date.now() + '_' + Math.random().toString(36).substring(7);
+            localStorage.setItem('cae_session_id', SESSION_ID);
+            console.log('🆕 Created new session:', SESSION_ID);
+        } else {
+            console.log('♻️  Loaded existing session:', SESSION_ID);
+        }
+
+        const API_BASE = window.location.origin + '/api';
+        let uploadedFilesData = [];
+
+        // Workflow Navigation
+        function goToStep(stepNumber) {
+            // Hide all sections
+            document.querySelectorAll('.content-section').forEach(section => {
+                section.classList.remove('active');
+            });
+            
+            // Hide all step indicators
+            document.querySelectorAll('.workflow-step').forEach(step => {
+                step.classList.remove('active');
+            });
+            
+            // Show selected section and step
+            document.getElementById('step' + stepNumber).classList.add('active');
+            document.querySelector(`.workflow-step[data-step="${stepNumber}"]`).classList.add('active');
+            
+            // Load data if needed
+            if (stepNumber === 2) {
+                loadSummaryData();
+            } else if (stepNumber === 3) {
+                loadAnalyticsData();
+            }
+        }
+
+        // File Upload Handling
+        const uploadArea = document.getElementById('uploadArea');
+        const fileInput = document.getElementById('fileInput');
+        const uploadedFiles = document.getElementById('uploadedFiles');
+        const filesList = document.getElementById('filesList');
+        const nextButton = document.getElementById('nextToSummary');
+
+        // Drag and drop
+        uploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadArea.classList.add('dragover');
+        });
+
+        uploadArea.addEventListener('dragleave', () => {
+            uploadArea.classList.remove('dragover');
+        });
+
+        uploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadArea.classList.remove('dragover');
+            handleFiles(e.dataTransfer.files);
+        });
+
+        fileInput.addEventListener('change', (e) => {
+            handleFiles(e.target.files);
+        });
+
+        function handleFiles(files) {
+            for (let file of files) {
+                if (file.type === 'application/pdf') {
+                    uploadFile(file);
+                }
+            }
+        }
+
+        async function uploadFile(file) {
+            const formData = new FormData();
+            formData.append('file', file);
+
+            try {
+                const response = await fetch(`${API_BASE}/upload-pdf?session_id=${SESSION_ID}`, {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const data = await response.json();
+                
+                if (data.success) {
+                    uploadedFilesData.push({
+                        name: file.name,
+                        size: (file.size / 1024).toFixed(2) + ' KB',
+                        data: data
+                    });
+                    
+                    updateFilesList();
+                    nextButton.disabled = false;
+                } else {
+                    alert('Error al subir el archivo: ' + data.error);
+                }
+            } catch (error) {
+                console.error('Upload error:', error);
+                alert('Error al subir el archivo');
+            }
+        }
+
+        function updateFilesList() {
+            if (uploadedFilesData.length > 0) {
+                uploadedFiles.style.display = 'block';
+                filesList.innerHTML = uploadedFilesData.map((file, index) => `
+                    <div class="file-item">
+                        <div class="file-info">
+                            <div class="file-icon">📄</div>
+                            <div>
+                                <div class="file-name">${file.name}</div>
+                                <div class="file-size">${file.size}</div>
+                            </div>
+                        </div>
+                        <button class="file-remove" onclick="removeFile(${index})">Eliminar</button>
+                    </div>
+                `).join('');
+            }
+        }
+
+        function removeFile(index) {
+            uploadedFilesData.splice(index, 1);
+            updateFilesList();
+            
+            if (uploadedFilesData.length === 0) {
+                uploadedFiles.style.display = 'none';
+                nextButton.disabled = true;
+            }
+        }
+
+        // Load Summary Data
+        async function loadSummaryData() {
+            const loading = document.getElementById('summaryLoading');
+            const content = document.getElementById('summaryContent');
+            
+            loading.style.display = 'block';
+            content.style.display = 'none';
+            
+            try {
+                const response = await fetch(`${API_BASE}/combined-summary`, {
+                    headers: { 'X-Session-ID': SESSION_ID }
+                });
+                
+                const data = await response.json();
+                
+                if (data.success && data.summary) {
+                    const summary = data.summary;
+                    const totalVehicles = summary.total_vehicles || 0;
+                    
+                    // TRA050
+                    const tra050Eligible = summary.tra050.eligible || 0;
+                    const tra050Rate = totalVehicles > 0 ? Math.round((tra050Eligible / totalVehicles) * 100) : 0;
+                    document.getElementById('tra050Eligible').textContent = tra050Eligible;
+                    document.getElementById('tra050Rate').textContent = tra050Rate + '%';
+                    document.getElementById('tra050Value').textContent = '€' + Math.round(summary.tra050.total_cae_eur || 0).toLocaleString('es-ES');
+                    document.getElementById('tra050Kwh').textContent = Math.round(summary.tra050.total_kwh_savings || 0).toLocaleString('es-ES');
+                    
+                    // TRA010
+                    const tra010Eligible = summary.tra010.eligible || 0;
+                    const tra010Rate = totalVehicles > 0 ? Math.round((tra010Eligible / totalVehicles) * 100) : 0;
+                    document.getElementById('tra010Eligible').textContent = tra010Eligible;
+                    document.getElementById('tra010Rate').textContent = tra010Rate + '%';
+                    document.getElementById('tra010Value').textContent = '€' + Math.round(summary.tra010.total_cae_eur || 0).toLocaleString('es-ES');
+                    document.getElementById('tra010Kwh').textContent = Math.round(summary.tra010.total_kwh_savings || 0).toLocaleString('es-ES');
+                    
+                    // TRA020
+                    const tra020Eligible = summary.tra020.eligible || 0;
+                    const tra020Rate = totalVehicles > 0 ? Math.round((tra020Eligible / totalVehicles) * 100) : 0;
+                    document.getElementById('tra020Eligible').textContent = tra020Eligible;
+                    document.getElementById('tra020Rate').textContent = tra020Rate + '%';
+                    document.getElementById('tra020Value').textContent = '€' + Math.round(summary.tra020.total_cae_eur || 0).toLocaleString('es-ES');
+                    document.getElementById('tra020Kwh').textContent = Math.round(summary.tra020.total_kwh_savings || 0).toLocaleString('es-ES');
+                }
+                
+                loading.style.display = 'none';
+                content.style.display = 'block';
+                
+            } catch (error) {
+                console.error('Error loading summary:', error);
+                loading.innerHTML = '<p style="color: #ef4444;">Error al cargar el resumen</p>';
+            }
+        }
+
+        // Load Analytics Data
+        async function loadAnalyticsData() {
+            if (typeof loadAnalyticsV2 === 'function') {
+                loadAnalyticsV2();
+            }
+        }
+
+        // WhatsApp Report
+        async function sendWhatsAppReport() {
+            try {
+                const response = await fetch(`${API_BASE}/combined-summary`, {
+                    headers: { 'X-Session-ID': SESSION_ID }
+                });
+                
+                const data = await response.json();
+                
+                if (!data.success || !data.summary) {
+                    alert('Error al generar el informe');
+                    return;
+                }
+                
+                const summary = data.summary;
+                const totalVehicles = summary.total_vehicles || 0;
+                
+                // Calculate eligibility rates
+                const tra050Eligible = summary.tra050.eligible || 0;
+                const tra050Rate = totalVehicles > 0 ? Math.round((tra050Eligible / totalVehicles) * 100) : 0;
+                
+                const tra010Eligible = summary.tra010.eligible || 0;
+                const tra010Rate = totalVehicles > 0 ? Math.round((tra010Eligible / totalVehicles) * 100) : 0;
+                
+                const tra020Eligible = summary.tra020.eligible || 0;
+                const tra020Rate = totalVehicles > 0 ? Math.round((tra020Eligible / totalVehicles) * 100) : 0;
+                
+                let message = `⚡ *Informe CAE - ayudaselectricas.AI*\n\n`;
+                message += `📊 *Resumen de Elegibilidad TRA*\n`;
+                message += `• Total Vehículos: ${totalVehicles}\n\n`;
+                
+                message += `🔋 *TRA050 - Electrificación*\n`;
+                message += `• Elegibles: ${tra050Eligible} (${tra050Rate}%)\n`;
+                message += `• Valor CAE: €${Math.round(summary.tra050.total_cae_eur || 0).toLocaleString('es-ES')}\n`;
+                message += `• Ahorro: ${Math.round(summary.tra050.total_kwh_savings || 0).toLocaleString('es-ES')} kWh/año\n\n`;
+                
+                message += `🛞 *TRA010 - Neumáticos*\n`;
+                message += `• Elegibles: ${tra010Eligible} (${tra010Rate}%)\n`;
+                message += `• Valor CAE: €${Math.round(summary.tra010.total_cae_eur || 0).toLocaleString('es-ES')}\n`;
+                message += `• Ahorro: ${Math.round(summary.tra010.total_kwh_savings || 0).toLocaleString('es-ES')} kWh/año\n\n`;
+                
+                message += `📡 *TRA020 - Telemática*\n`;
+                message += `• Elegibles: ${tra020Eligible} (${tra020Rate}%)\n`;
+                message += `• Valor CAE: €${Math.round(summary.tra020.total_cae_eur || 0).toLocaleString('es-ES')}\n`;
+                message += `• Ahorro: ${Math.round(summary.tra020.total_kwh_savings || 0).toLocaleString('es-ES')} kWh/año\n\n`;
+                
+                message += `📊 ID Sesión: ${SESSION_ID}\n`;
+                message += `⚡ ayudaselectricas.AI - Powered by AI\n🔗 https://ayudaselectricas.ai`;
+                
+                const phone = '+34695651093';
+                const whatsappUrl = `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
+                window.open(whatsappUrl, '_blank');
+                
+            } catch (error) {
+                console.error('Error generating report:', error);
+                alert('Error al generar el informe');
+            }
+        }
+    </script>
+</body>
+</html>

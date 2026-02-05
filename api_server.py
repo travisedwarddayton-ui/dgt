@@ -1,0 +1,1206 @@
+#!/usr/bin/env python3
+"""
+CAE Calculator - REST API Server
+Simple Flask API to serve CAE analysis data with authentication
+"""
+
+from flask import Flask, jsonify, request, send_from_directory, session
+from flask_cors import CORS
+import os
+import sys
+import uuid
+
+# Add the cae_calculator directory to Python path
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from pymongo import MongoClient
+from bson import json_util
+import json
+from datetime import datetime
+
+# Import authentication module
+# COMMENTED OUT - Authentication disabled for now
+# from auth import create_user, authenticate_user, validate_session, logout_user
+
+app = Flask(__name__)
+app.secret_key = 'cae-calculator-secret-key-2026'  # For session management
+CORS(app, supports_credentials=True)  # Enable CORS with credentials for sessions
+
+MONGO_URI = "REDACTED_DB_URL"
+DB_NAME = "cae_spain"
+
+def get_db():
+    """Get database connection"""
+    client = MongoClient(MONGO_URI, tlsAllowInvalidCertificates=True)
+    return client[DB_NAME]
+
+def serialize_doc(doc):
+    """Convert MongoDB document to JSON-serializable format"""
+    return json.loads(json_util.dumps(doc))
+
+def get_session_id():
+    """Get or create session ID from request header (legacy support)"""
+    # Try to get session_id from X-Session-ID header (preferred)
+    session_id = request.headers.get('X-Session-ID')
+    
+    # If not in header, try query parameter (fallback)
+    if not session_id:
+        session_id = request.args.get('session_id')
+    
+    # If still no session_id, this is an error for data operations
+    # Health check and other non-data endpoints don't need session
+    return session_id
+
+# AUTHENTICATION HELPER FUNCTIONS - COMMENTED OUT
+# Authentication disabled for now, will be re-enabled later
+
+# def get_user_email():
+#     """Get authenticated user email from session token"""
+#     # Get session token from Authorization header (Bearer token)
+#     auth_header = request.headers.get('Authorization')
+#     if auth_header and auth_header.startswith('Bearer '):
+#         session_token = auth_header.split(' ')[1]
+#         user_data = validate_session(session_token)
+#         if user_data.get('success'):
+#             return user_data.get('email')
+#     
+#     # Fallback: try X-User-Email header (for direct email passing)
+#     user_email = request.headers.get('X-User-Email')
+#     if user_email:
+#         return user_email.lower().strip()
+#     
+#     return None
+
+# def require_auth():
+#     """Decorator to require authentication"""
+#     user_email = get_user_email()
+#     if not user_email:
+#         return None
+#     return user_email
+
+@app.route('/')
+def index():
+    """Serve the main dashboard UI"""
+    return send_from_directory('static', 'index.html')
+
+@app.route('/upload.html')
+def upload_page():
+    """Serve the PDF upload page"""
+    return send_from_directory('static', 'upload.html')
+
+@app.route('/mobile.html')
+def mobile_page():
+    """Serve the mobile version"""
+    return send_from_directory('static', 'mobile.html')
+
+@app.route('/test_whatsapp.html')
+def test_whatsapp():
+    """Serve the WhatsApp test page"""
+    return send_from_directory('static', 'test_whatsapp.html')
+
+@app.route('/login.html')
+def login_page():
+    """Serve the login page"""
+    return send_from_directory('static', 'login.html')
+
+@app.route('/analytics_v2.html')
+def analytics_v2_page():
+    """Serve the modern analytics dashboard"""
+    return send_from_directory('static', 'analytics_v2.html')
+
+@app.route('/api/health', methods=['GET'])
+def health_check():
+    """Health check endpoint"""
+    return jsonify({
+        'status': 'healthy',
+        'timestamp': datetime.now().isoformat(),
+        'database': DB_NAME
+    })
+
+# ===== AUTHENTICATION ENDPOINTS =====
+# COMMENTED OUT - Authentication disabled for now, will be re-enabled later
+
+# @app.route('/api/auth/register', methods=['POST'])
+# def register():
+#     """Register new user"""
+#     try:
+#         data = request.get_json()
+#         email = data.get('email')
+#         password = data.get('password')
+#         full_name = data.get('full_name')
+#         
+#         if not email or not password:
+#             return jsonify({'success': False, 'error': 'Email and password required'}), 400
+#         
+#         result = create_user(email, password, full_name)
+#         
+#         if not result.get('success'):
+#             return jsonify(result), 400
+#         
+#         return jsonify(result), 201
+#         
+#     except Exception as e:
+#         return jsonify({'success': False, 'error': str(e)}), 500
+
+# @app.route('/api/auth/login', methods=['POST'])
+# def login():
+#     """Login user"""
+#     try:
+#         data = request.get_json()
+#         email = data.get('email')
+#         password = data.get('password')
+#         
+#         if not email or not password:
+#             return jsonify({'success': False, 'error': 'Email and password required'}), 400
+#         
+#         result = authenticate_user(email, password)
+#         
+#         if not result.get('success'):
+#             return jsonify(result), 401
+#         
+#         return jsonify(result), 200
+#         
+#     except Exception as e:
+#         return jsonify({'success': False, 'error': str(e)}), 500
+
+# @app.route('/api/auth/logout', methods=['POST'])
+# def logout():
+#     \"\"\"Logout user\"\"\"
+#     try:
+#         auth_header = request.headers.get('Authorization')
+#         if not auth_header or not auth_header.startswith('Bearer '):
+#             return jsonify({'success': False, 'error': 'No session token provided'}), 400
+#         
+#         session_token = auth_header.split(' ')[1]
+#         result = logout_user(session_token)
+#         
+#         return jsonify(result), 200
+#         
+#     except Exception as e:
+#         return jsonify({'success': False, 'error': str(e)}), 500
+
+# @app.route('/api/auth/verify', methods=['GET'])
+# def verify():
+#     \"\"\"Verify session token\"\"\"
+#     try:
+#         auth_header = request.headers.get('Authorization')
+#         if not auth_header or not auth_header.startswith('Bearer '):
+#             return jsonify({'success': False, 'error': 'No session token provided'}), 401
+#         
+#         session_token = auth_header.split(' ')[1]
+#         result = validate_session(session_token)
+#         
+#         if not result.get('success'):
+#             return jsonify(result), 401
+#         
+#         return jsonify(result), 200
+#         
+#     except Exception as e:
+#         return jsonify({'success': False, 'error': str(e)}), 500
+
+@app.route('/api/vehicles', methods=['GET'])
+def get_vehicles():
+    """Get all vehicles for this session"""
+    try:
+        session_id = get_session_id()
+        if not session_id:
+            return jsonify({'success': False, 'error': 'Session ID required'}), 400
+        
+        db = get_db()
+        vehicles = list(db['vehicles'].find({'session_id': session_id}))
+        return jsonify({
+            'success': True,
+            'count': len(vehicles),
+            'vehicles': serialize_doc(vehicles)
+        })
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+@app.route('/api/vehicles/<matricula>', methods=['GET'])
+def get_vehicle(matricula):
+    """Get specific vehicle by matricula"""
+    try:
+        db = get_db()
+        vehicle = db['vehicles'].find_one({'matricula': matricula.upper()})
+        
+        if not vehicle:
+            return jsonify({
+                'success': False,
+                'error': f'Vehicle {matricula} not found'
+            }), 404
+        
+        # Also get TRA050 analysis
+        analysis = db['tra050_analysis'].find_one({'matricula': matricula.upper()})
+        
+        return jsonify({
+            'success': True,
+            'vehicle': serialize_doc(vehicle),
+            'tra050_analysis': serialize_doc(analysis) if analysis else None
+        })
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+@app.route('/api/tra050/eligible', methods=['GET'])
+def get_eligible_vehicles():
+    """Get TRA050 eligible vehicles for this session"""
+    try:
+        session_id = get_session_id()
+        if not session_id:
+            return jsonify({'success': False, 'error': 'Session ID required'}), 400
+        
+        db = get_db()
+        
+        # Get sort parameter (default: cae_value descending)
+        sort_by = request.args.get('sort', 'cae_value')
+        order = request.args.get('order', 'desc')
+        
+        sort_field = 'estimated_cae_value_eur' if sort_by == 'cae_value' else sort_by
+        sort_order = -1 if order == 'desc' else 1
+        
+        eligible = list(db['tra050_analysis'].find({
+            'session_id': session_id,
+            'eligible': True
+        }).sort(sort_field, sort_order))
+        
+        # Calculate totals
+        total_cae_value = sum(v.get('estimated_cae_value_eur', 0) for v in eligible)
+        total_kwh_savings = sum(v.get('estimated_kwh_savings', 0) for v in eligible)
+        
+        return jsonify({
+            'success': True,
+            'count': len(eligible),
+            'total_cae_value_eur': total_cae_value,
+            'total_kwh_savings': total_kwh_savings,
+            'vehicles': serialize_doc(eligible)
+        })
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)}), 500
+        
+        sort_field = {
+            'cae_value': 'estimated_cae_value_eur',
+            'kwh_savings': 'estimated_kwh_savings',
+            'matricula': 'matricula'
+        }.get(sort_by, 'estimated_cae_value_eur')
+        
+        sort_order = -1 if order == 'desc' else 1
+        
+        eligible = list(db['tra050_analysis'].find(
+            {'eligible': True}
+        ).sort(sort_field, sort_order))
+        
+        # Calculate totals
+        total_cae_value = sum(v['estimated_cae_value_eur'] for v in eligible)
+        total_kwh_savings = sum(v['estimated_kwh_savings'] for v in eligible)
+        
+        return jsonify({
+            'success': True,
+            'count': len(eligible),
+            'total_cae_value_eur': total_cae_value,
+            'total_kwh_savings': total_kwh_savings,
+            'vehicles': serialize_doc(eligible)
+        })
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+@app.route('/api/tra050/not-eligible', methods=['GET'])
+def get_not_eligible_vehicles():
+    """Get vehicles not eligible for TRA050 for this session"""
+    try:
+        session_id = get_session_id()
+        if not session_id:
+            return jsonify({'success': False, 'error': 'Session ID required'}), 400
+        
+        db = get_db()
+        not_eligible = list(db['tra050_analysis'].find({
+            'session_id': session_id,
+            'eligible': False
+        }))
+        
+        return jsonify({
+            'success': True,
+            'count': len(not_eligible),
+            'vehicles': serialize_doc(not_eligible)
+        })
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+@app.route('/api/summary', methods=['GET'])
+def get_summary():
+    """Get fleet summary statistics for this session"""
+    try:
+        session_id = get_session_id()
+        if not session_id:
+            return jsonify({'success': False, 'error': 'Session ID required'}), 400
+        
+        db = get_db()
+        
+        # Total vehicles for this session
+        total_vehicles = db['vehicles'].count_documents({'session_id': session_id})
+        
+        # Eligible count for this session
+        eligible_count = db['tra050_analysis'].count_documents({
+            'session_id': session_id,
+            'eligible': True
+        })
+        not_eligible_count = db['tra050_analysis'].count_documents({
+            'session_id': session_id,
+            'eligible': False
+        })
+        
+        # Aggregate CAE values for this session
+        pipeline = [
+            {'$match': {'session_id': session_id, 'eligible': True}},
+            {'$group': {
+                '_id': None,
+                'total_cae_value': {'$sum': '$estimated_cae_value_eur'},
+                'total_kwh_savings': {'$sum': '$estimated_kwh_savings'},
+                'avg_cae_value': {'$avg': '$estimated_cae_value_eur'},
+                'max_cae_value': {'$max': '$estimated_cae_value_eur'},
+                'min_cae_value': {'$min': '$estimated_cae_value_eur'}
+            }}
+        ]
+        
+        agg_result = list(db['tra050_analysis'].aggregate(pipeline))
+        stats = agg_result[0] if agg_result else {}
+        
+        # Vehicle type breakdown for this session
+        vehicle_types = list(db['vehicles'].aggregate([
+            {'$match': {'session_id': session_id}},
+            {'$group': {
+                '_id': '$tipo_vehiculo',
+                'count': {'$sum': 1}
+            }}
+        ]))
+        
+        # Fuel type breakdown for this session
+        fuel_types = list(db['vehicles'].aggregate([
+            {'$match': {'session_id': session_id}},
+            {'$group': {
+                '_id': '$tipo_combustible',
+                'count': {'$sum': 1}
+            }}
+        ]))
+        
+        # Category breakdown for this session
+        categories = list(db['vehicles'].aggregate([
+            {'$match': {'session_id': session_id}},
+            {'$group': {
+                '_id': '$categoria_vehiculo',
+                'count': {'$sum': 1}
+            }}
+        ]))
+        
+        return jsonify({
+            'success': True,
+            'summary': {
+                'total_vehicles': total_vehicles,
+                'tra050_eligible': eligible_count,
+                'tra050_not_eligible': not_eligible_count,
+                'eligibility_rate': eligible_count / total_vehicles if total_vehicles > 0 else 0,
+                'total_cae_value_eur': stats.get('total_cae_value', 0),
+                'total_kwh_savings': stats.get('total_kwh_savings', 0),
+                'avg_cae_value_eur': stats.get('avg_cae_value', 0),
+                'max_cae_value_eur': stats.get('max_cae_value', 0),
+                'min_cae_value_eur': stats.get('min_cae_value', 0)
+            },
+            'breakdowns': {
+                'vehicle_types': serialize_doc(vehicle_types),
+                'fuel_types': serialize_doc(fuel_types),
+                'categories': serialize_doc(categories)
+            }
+        })
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+@app.route('/api/tra050/top-opportunities', methods=['GET'])
+def get_top_opportunities():
+    """Get top CAE opportunities for this session"""
+    try:
+        session_id = get_session_id()
+        if not session_id:
+            return jsonify({'success': False, 'error': 'Session ID required'}), 400
+        
+        db = get_db()
+        limit = int(request.args.get('limit', 5))
+        
+        top_vehicles = list(db['tra050_analysis'].find({
+            'session_id': session_id,
+            'eligible': True
+        }).sort('estimated_cae_value_eur', -1).limit(limit))
+        
+        return jsonify({
+            'success': True,
+            'count': len(top_vehicles),
+            'opportunities': serialize_doc(top_vehicles)
+        })
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+# ============================================================================
+# TRA010 API ENDPOINTS - Tire Replacement Analysis
+# ============================================================================
+
+@app.route('/api/tra010/eligible', methods=['GET'])
+def get_tra010_eligible():
+    """Get TRA010-eligible vehicles"""
+    try:
+        session_id = get_session_id()
+        if not session_id:
+            return jsonify({'success': False, 'error': 'Session ID required'}), 400
+        
+        db = get_db()
+        sort_field = request.args.get('sort', 'estimated_cae_value_eur')
+        sort_order = request.args.get('order', 'desc')
+        sort_direction = -1 if sort_order == 'desc' else 1
+        
+        vehicles = list(db['tra010_analysis'].find({
+            'session_id': session_id,
+            'eligible': True
+        }).sort(sort_field, sort_direction))
+        
+        return jsonify({
+            'success': True,
+            'count': len(vehicles),
+            'vehicles': serialize_doc(vehicles)
+        })
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+@app.route('/api/tra010/not-eligible', methods=['GET'])
+def get_tra010_not_eligible():
+    """Get TRA010 not-eligible vehicles"""
+    try:
+        session_id = get_session_id()
+        if not session_id:
+            return jsonify({'success': False, 'error': 'Session ID required'}), 400
+        
+        db = get_db()
+        vehicles = list(db['tra010_analysis'].find({
+            'session_id': session_id,
+            'eligible': False
+        }))
+        
+        return jsonify({
+            'success': True,
+            'count': len(vehicles),
+            'vehicles': serialize_doc(vehicles)
+        })
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+@app.route('/api/tra010/top-opportunities', methods=['GET'])
+def get_tra010_top_opportunities():
+    """Get top TRA010 CAE opportunities"""
+    try:
+        session_id = get_session_id()
+        if not session_id:
+            return jsonify({'success': False, 'error': 'Session ID required'}), 400
+        
+        db = get_db()
+        limit = int(request.args.get('limit', 5))
+        
+        opportunities = list(db['tra010_analysis'].find({
+            'session_id': session_id,
+            'eligible': True
+        }).sort('estimated_cae_value_eur', -1).limit(limit))
+        
+        return jsonify({
+            'success': True,
+            'count': len(opportunities),
+            'opportunities': serialize_doc(opportunities)
+        })
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+# ============================================================================
+# TRA020 API ENDPOINTS - Telematics System Analysis
+# ============================================================================
+
+@app.route('/api/tra020/eligible', methods=['GET'])
+def get_tra020_eligible():
+    """Get TRA020-eligible vehicles"""
+    try:
+        session_id = get_session_id()
+        if not session_id:
+            return jsonify({'success': False, 'error': 'Session ID required'}), 400
+        
+        db = get_db()
+        sort_field = request.args.get('sort', 'estimated_cae_value_eur')
+        sort_order = request.args.get('order', 'desc')
+        sort_direction = -1 if sort_order == 'desc' else 1
+        
+        vehicles = list(db['tra020_analysis'].find({
+            'session_id': session_id,
+            'eligible': True
+        }).sort(sort_field, sort_direction))
+        
+        return jsonify({
+            'success': True,
+            'count': len(vehicles),
+            'vehicles': serialize_doc(vehicles)
+        })
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+@app.route('/api/tra020/not-eligible', methods=['GET'])
+def get_tra020_not_eligible():
+    """Get TRA020 not-eligible vehicles"""
+    try:
+        session_id = get_session_id()
+        if not session_id:
+            return jsonify({'success': False, 'error': 'Session ID required'}), 400
+        
+        db = get_db()
+        vehicles = list(db['tra020_analysis'].find({
+            'session_id': session_id,
+            'eligible': False
+        }))
+        
+        return jsonify({
+            'success': True,
+            'count': len(vehicles),
+            'vehicles': serialize_doc(vehicles)
+        })
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+@app.route('/api/tra020/top-opportunities', methods=['GET'])
+def get_tra020_top_opportunities():
+    """Get top TRA020 CAE opportunities"""
+    try:
+        session_id = get_session_id()
+        if not session_id:
+            return jsonify({'success': False, 'error': 'Session ID required'}), 400
+        
+        db = get_db()
+        limit = int(request.args.get('limit', 5))
+        
+        opportunities = list(db['tra020_analysis'].find({
+            'session_id': session_id,
+            'eligible': True
+        }).sort('estimated_cae_value_eur', -1).limit(limit))
+        
+        return jsonify({
+            'success': True,
+            'count': len(opportunities),
+            'opportunities': serialize_doc(opportunities)
+        })
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+# ============================================================================
+# COMBINED TRA050 + TRA010 + TRA020 SUMMARY
+# ============================================================================
+
+@app.route('/api/combined-summary', methods=['GET'])
+def get_combined_summary():
+    """Get combined TRA050 + TRA010 + TRA020 summary"""
+    try:
+        session_id = get_session_id()
+        if not session_id:
+            return jsonify({'success': False, 'error': 'Session ID required'}), 400
+        
+        db = get_db()
+        query = {'session_id': session_id}
+        
+        # TRA050 Summary
+        tra050_eligible = db['tra050_analysis'].count_documents({**query, 'eligible': True})
+        tra050_agg = list(db['tra050_analysis'].aggregate([
+            {'$match': {**query, 'eligible': True}},
+            {'$group': {
+                '_id': None,
+                'total_cae': {'$sum': '$estimated_cae_value_eur'},
+                'total_kwh': {'$sum': '$estimated_kwh_savings'}
+            }}
+        ]))
+        tra050_cae = tra050_agg[0]['total_cae'] if tra050_agg else 0
+        tra050_kwh = tra050_agg[0]['total_kwh'] if tra050_agg else 0
+        
+        # TRA010 Summary
+        tra010_eligible = db['tra010_analysis'].count_documents({**query, 'eligible': True})
+        tra010_agg = list(db['tra010_analysis'].aggregate([
+            {'$match': {**query, 'eligible': True}},
+            {'$group': {
+                '_id': None,
+                'total_cae': {'$sum': '$estimated_cae_value_eur'},
+                'total_kwh': {'$sum': '$estimated_kwh_savings'}
+            }}
+        ]))
+        tra010_cae = tra010_agg[0]['total_cae'] if tra010_agg else 0
+        tra010_kwh = tra010_agg[0]['total_kwh'] if tra010_agg else 0
+        
+        # TRA020 Summary
+        tra020_eligible = db['tra020_analysis'].count_documents({**query, 'eligible': True})
+        tra020_agg = list(db['tra020_analysis'].aggregate([
+            {'$match': {**query, 'eligible': True}},
+            {'$group': {
+                '_id': None,
+                'total_cae': {'$sum': '$estimated_cae_value_eur'},
+                'total_kwh': {'$sum': '$estimated_kwh_savings'}
+            }}
+        ]))
+        tra020_cae = tra020_agg[0]['total_cae'] if tra020_agg else 0
+        tra020_kwh = tra020_agg[0]['total_kwh'] if tra020_agg else 0
+        
+        # Combined totals (ALL THREE are stackable!)
+        total_cae = tra050_cae + tra010_cae + tra020_cae
+        total_kwh = tra050_kwh + tra010_kwh + tra020_kwh
+        total_vehicles = db['vehicles'].count_documents(query)
+        
+        return jsonify({
+            'success': True,
+            'summary': {
+                'total_vehicles': total_vehicles,
+                'tra050': {
+                    'eligible': tra050_eligible,
+                    'total_cae_eur': round(tra050_cae, 2),
+                    'total_kwh_savings': round(tra050_kwh, 2)
+                },
+                'tra010': {
+                    'eligible': tra010_eligible,
+                    'total_cae_eur': round(tra010_cae, 2),
+                    'total_kwh_savings': round(tra010_kwh, 2)
+                },
+                'tra020': {
+                    'eligible': tra020_eligible,
+                    'total_cae_eur': round(tra020_cae, 2),
+                    'total_kwh_savings': round(tra020_kwh, 2)
+                },
+                'combined': {
+                    'total_cae_eur': round(total_cae, 2),
+                    'total_kwh_savings': round(total_kwh, 2),
+                    'stackable': True
+                }
+            }
+        })
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+@app.route('/api/analytics', methods=['GET'])
+def get_analytics():
+    """Get comprehensive fleet analytics with aggregated data"""
+    try:
+        # Session-based analytics only (no user authentication)
+        session_id = get_session_id()
+        
+        if not session_id:
+            return jsonify({'success': False, 'error': 'Session ID required'}), 400
+        
+        query = {'session_id': session_id}
+        
+        db = get_db()
+        
+        # Total vehicles
+        total_vehicles = db['vehicles'].count_documents(query)
+        
+        if total_vehicles == 0:
+            return jsonify({
+                'success': True,
+                'analytics': {
+                    'total_vehicles': 0,
+                    'message': 'No vehicles found for this session'
+                }
+            })
+        
+        # Get all vehicle data for detailed analysis
+        vehicles = list(db['vehicles'].find(query))
+        
+        # By Category Analysis
+        category_pipeline = [
+            {'$match': query},
+            {'$group': {
+                '_id': '$categoria_vehiculo',
+                'count': {'$sum': 1},
+                'avg_km': {'$avg': '$km_anuales_promedio'}
+            }},
+            {'$sort': {'count': -1}}
+        ]
+        by_category = list(db['vehicles'].aggregate(category_pipeline))
+        
+        # By Fuel Type Analysis
+        fuel_pipeline = [
+            {'$match': query},
+            {'$group': {
+                '_id': '$tipo_combustible',
+                'count': {'$sum': 1}
+            }},
+            {'$sort': {'count': -1}}
+        ]
+        by_fuel = list(db['vehicles'].aggregate(fuel_pipeline))
+        
+        # TRA050 Analytics
+        tra050_eligible = db['tra050_analysis'].count_documents({**query, 'eligible': True})
+        tra050_agg = list(db['tra050_analysis'].aggregate([
+            {'$match': {**query, 'eligible': True}},
+            {'$group': {
+                '_id': None,
+                'total_cae': {'$sum': '$estimated_cae_value_eur'},
+                'total_kwh': {'$sum': '$estimated_kwh_savings'},
+                'avg_cae': {'$avg': '$estimated_cae_value_eur'},
+                'avg_kwh': {'$avg': '$estimated_kwh_savings'}
+            }}
+        ]))
+        tra050_data = tra050_agg[0] if tra050_agg else {
+            'total_cae': 0, 'total_kwh': 0, 'avg_cae': 0, 'avg_kwh': 0
+        }
+        
+        # TRA010 Analytics
+        tra010_eligible = db['tra010_analysis'].count_documents({**query, 'eligible': True})
+        tra010_agg = list(db['tra010_analysis'].aggregate([
+            {'$match': {**query, 'eligible': True}},
+            {'$group': {
+                '_id': None,
+                'total_cae': {'$sum': '$estimated_cae_value_eur'},
+                'total_kwh': {'$sum': '$estimated_kwh_savings'},
+                'avg_cae': {'$avg': '$estimated_cae_value_eur'},
+                'avg_kwh': {'$avg': '$estimated_kwh_savings'}
+            }}
+        ]))
+        tra010_data = tra010_agg[0] if tra010_agg else {
+            'total_cae': 0, 'total_kwh': 0, 'avg_cae': 0, 'avg_kwh': 0
+        }
+        
+        # TRA020 Analytics
+        tra020_eligible = db['tra020_analysis'].count_documents({**query, 'eligible': True})
+        tra020_agg = list(db['tra020_analysis'].aggregate([
+            {'$match': {**query, 'eligible': True}},
+            {'$group': {
+                '_id': None,
+                'total_cae': {'$sum': '$estimated_cae_value_eur'},
+                'total_kwh': {'$sum': '$estimated_kwh_savings'},
+                'avg_cae': {'$avg': '$estimated_cae_value_eur'},
+                'avg_kwh': {'$avg': '$estimated_kwh_savings'}
+            }}
+        ]))
+        tra020_data = tra020_agg[0] if tra020_agg else {
+            'total_cae': 0, 'total_kwh': 0, 'avg_cae': 0, 'avg_kwh': 0
+        }
+        
+        # Combined eligible count (unique vehicles eligible for at least one TRA)
+        total_eligible = tra050_eligible + tra010_eligible + tra020_eligible
+        
+        # Top 10 vehicles by CAE value (across all TRAs)
+        top_vehicles_050 = list(db['tra050_analysis'].find({**query, 'eligible': True}).sort('estimated_cae_value_eur', -1).limit(10))
+        top_vehicles_010 = list(db['tra010_analysis'].find({**query, 'eligible': True}).sort('estimated_cae_value_eur', -1).limit(10))
+        top_vehicles_020 = list(db['tra020_analysis'].find({**query, 'eligible': True}).sort('estimated_cae_value_eur', -1).limit(10))
+        
+        # Merge and sort all top vehicles
+        all_top = []
+        for v in top_vehicles_050:
+            all_top.append({
+                'matricula': v.get('matricula'),
+                'tra_measure': 'TRA050',
+                'cae_value': v.get('estimated_cae_value_eur', 0),
+                'kwh_savings': v.get('estimated_kwh_savings', 0)
+            })
+        for v in top_vehicles_010:
+            all_top.append({
+                'matricula': v.get('matricula'),
+                'tra_measure': 'TRA010',
+                'cae_value': v.get('estimated_cae_value_eur', 0),
+                'kwh_savings': v.get('estimated_kwh_savings', 0)
+            })
+        for v in top_vehicles_020:
+            all_top.append({
+                'matricula': v.get('matricula'),
+                'tra_measure': 'TRA020',
+                'cae_value': v.get('estimated_cae_value_eur', 0),
+                'kwh_savings': v.get('estimated_kwh_savings', 0)
+            })
+        
+        all_top = sorted(all_top, key=lambda x: x['cae_value'], reverse=True)[:10]
+        
+        # CAE Value Distribution (ranges)
+        value_ranges = [
+            {'range': '€0-€5,000', 'min': 0, 'max': 5000, 'count': 0},
+            {'range': '€5,000-€10,000', 'min': 5000, 'max': 10000, 'count': 0},
+            {'range': '€10,000-€20,000', 'min': 10000, 'max': 20000, 'count': 0},
+            {'range': '€20,000-€50,000', 'min': 20000, 'max': 50000, 'count': 0},
+            {'range': '€50,000+', 'min': 50000, 'max': 999999999, 'count': 0}
+        ]
+        
+        for v in top_vehicles_050 + top_vehicles_010 + top_vehicles_020:
+            cae_val = v.get('estimated_cae_value_eur', 0)
+            for r in value_ranges:
+                if r['min'] <= cae_val < r['max']:
+                    r['count'] += 1
+                    break
+        
+        # Average fleet age (years since matriculation)
+        from datetime import datetime
+        ages = []
+        for v in vehicles:
+            if v.get('fecha_matriculacion'):
+                try:
+                    if isinstance(v['fecha_matriculacion'], str):
+                        mat_date = datetime.strptime(v['fecha_matriculacion'], '%d/%m/%Y')
+                    else:
+                        mat_date = v['fecha_matriculacion']
+                    age_years = (datetime.now() - mat_date).days / 365.25
+                    ages.append(age_years)
+                except:
+                    pass
+        
+        avg_age = sum(ages) / len(ages) if ages else 0
+        
+        # Average km
+        km_values = [v.get('km_anuales_promedio', 0) for v in vehicles if v.get('km_anuales_promedio')]
+        avg_km = sum(km_values) / len(km_values) if km_values else 0
+        
+        # Calculate eligibility rate
+        eligibility_rate = (total_eligible / total_vehicles * 100) if total_vehicles > 0 else 0
+        
+        # Combine totals
+        total_cae = tra050_data['total_cae'] + tra010_data['total_cae'] + tra020_data['total_cae']
+        total_kwh = tra050_data['total_kwh'] + tra010_data['total_kwh'] + tra020_data['total_kwh']
+        
+        # Average CAE per eligible vehicle
+        avg_cae_per_vehicle = total_cae / total_eligible if total_eligible > 0 else 0
+        avg_kwh_per_vehicle = total_kwh / total_eligible if total_eligible > 0 else 0
+        
+        return jsonify({
+            'success': True,
+            'analytics': {
+                'overview': {
+                    'total_vehicles': total_vehicles,
+                    'total_eligible': total_eligible,
+                    'eligibility_rate': round(eligibility_rate, 1),
+                    'total_cae_eur': round(total_cae, 2),
+                    'total_kwh_savings': round(total_kwh, 2)
+                },
+                'by_category': serialize_doc(by_category),
+                'by_fuel': serialize_doc(by_fuel),
+                'tra_measures': {
+                    'tra050': {
+                        'eligible': tra050_eligible,
+                        'eligibility_rate': round((tra050_eligible / total_vehicles * 100) if total_vehicles > 0 else 0, 1),
+                        'total_cae_eur': round(tra050_data['total_cae'], 2),
+                        'total_kwh_savings': round(tra050_data['total_kwh'], 2),
+                        'avg_cae_eur': round(tra050_data['avg_cae'], 2),
+                        'avg_kwh_savings': round(tra050_data['avg_kwh'], 2)
+                    },
+                    'tra010': {
+                        'eligible': tra010_eligible,
+                        'eligibility_rate': round((tra010_eligible / total_vehicles * 100) if total_vehicles > 0 else 0, 1),
+                        'total_cae_eur': round(tra010_data['total_cae'], 2),
+                        'total_kwh_savings': round(tra010_data['total_kwh'], 2),
+                        'avg_cae_eur': round(tra010_data['avg_cae'], 2),
+                        'avg_kwh_savings': round(tra010_data['avg_kwh'], 2)
+                    },
+                    'tra020': {
+                        'eligible': tra020_eligible,
+                        'eligibility_rate': round((tra020_eligible / total_vehicles * 100) if total_vehicles > 0 else 0, 1),
+                        'total_cae_eur': round(tra020_data['total_cae'], 2),
+                        'total_kwh_savings': round(tra020_data['total_kwh'], 2),
+                        'avg_cae_eur': round(tra020_data['avg_cae'], 2),
+                        'avg_kwh_savings': round(tra020_data['avg_kwh'], 2)
+                    },
+                    'combined': {
+                        'eligible': total_eligible,
+                        'total_cae_eur': round(total_cae, 2),
+                        'total_kwh_savings': round(total_kwh, 2)
+                    }
+                },
+                'top_performers': all_top,
+                'value_distribution': value_ranges,
+                'averages': {
+                    'cae_per_vehicle': round(avg_cae_per_vehicle, 2),
+                    'kwh_per_vehicle': round(avg_kwh_per_vehicle, 2),
+                    'km_annual': round(avg_km, 0),
+                    'fleet_age_years': round(avg_age, 1)
+                }
+            }
+        })
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+@app.route('/api/tra_fichas', methods=['GET'])
+def get_tra_fichas():
+    """Get all TRA ficha definitions"""
+    try:
+        db = get_db()
+        fichas = list(db['tra_fichas_catalog'].find({'active': True}))
+        
+        return jsonify({
+            'success': True,
+            'count': len(fichas),
+            'fichas': serialize_doc(fichas)
+        })
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+@app.route('/api/tra_fichas/<ficha_code>', methods=['GET'])
+def get_tra_ficha(ficha_code):
+    """Get specific TRA ficha definition"""
+    try:
+        db = get_db()
+        ficha = db['tra_fichas_catalog'].find_one({'ficha_code': ficha_code.upper()})
+        
+        if not ficha:
+            return jsonify({
+                'success': False,
+                'error': f'Ficha {ficha_code} not found'
+            }), 404
+        
+        return jsonify({
+            'success': True,
+            'ficha': serialize_doc(ficha)
+        })
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+@app.route('/upload', methods=['POST'])
+def upload_files():
+    """Upload and process multiple DGT PDF files (for mobile)"""
+    try:
+        # Get session ID from header
+        session_id = get_session_id()
+        if not session_id:
+            return jsonify({'success': False, 'error': 'Session ID required'}), 400
+        
+        if 'files' not in request.files:
+            return jsonify({'success': False, 'error': 'No files provided'}), 400
+        
+        files = request.files.getlist('files')
+        
+        if not files or len(files) == 0:
+            return jsonify({'success': False, 'error': 'No files selected'}), 400
+        
+        # Import processing functions
+        from mongodb_setup import (
+            extract_vehicle_data_from_pdf,
+            calculate_tra050_eligibility,
+            calculate_tra010_eligibility,
+            calculate_tra020_eligibility
+        )
+        
+        db = get_db()
+        upload_dir = '/tmp/cae_uploads'
+        os.makedirs(upload_dir, exist_ok=True)
+        
+        processed_count = 0
+        errors = []
+        
+        for file in files:
+            try:
+                if not file.filename.endswith('.pdf'):
+                    errors.append(f'{file.filename}: Not a PDF')
+                    continue
+                
+                # Save file temporarily
+                filepath = os.path.join(upload_dir, file.filename)
+                file.save(filepath)
+                
+                # Process PDF
+                vehicle_data = extract_vehicle_data_from_pdf(filepath)
+                
+                if not vehicle_data or not vehicle_data.get('matricula'):
+                    errors.append(f'{file.filename}: Could not extract vehicle data')
+                    os.remove(filepath)
+                    continue
+                
+                # Add session_id
+                vehicle_data['session_id'] = session_id
+                vehicle_data['upload_date'] = datetime.now()
+                
+                # Calculate all TRA eligibilities
+                tra050_eligibility = calculate_tra050_eligibility(vehicle_data)
+                tra010_eligibility = calculate_tra010_eligibility(vehicle_data)
+                tra020_eligibility = calculate_tra020_eligibility(vehicle_data)
+                
+                # Save vehicle
+                db['vehicles'].replace_one(
+                    {'matricula': vehicle_data['matricula'], 'session_id': session_id},
+                    vehicle_data,
+                    upsert=True
+                )
+                
+                # Save TRA050 analysis
+                tra050_record = {
+                    'matricula': vehicle_data['matricula'],
+                    'session_id': session_id,
+                    'vehicle_ref': vehicle_data,
+                    'analysis_date': datetime.now(),
+                    **tra050_eligibility
+                }
+                db['tra050_analysis'].replace_one(
+                    {'matricula': vehicle_data['matricula'], 'session_id': session_id},
+                    tra050_record,
+                    upsert=True
+                )
+                
+                # Save TRA010 analysis
+                tra010_record = {
+                    'matricula': vehicle_data['matricula'],
+                    'session_id': session_id,
+                    'vehicle_ref': vehicle_data,
+                    'analysis_date': datetime.now(),
+                    **tra010_eligibility
+                }
+                db['tra010_analysis'].replace_one(
+                    {'matricula': vehicle_data['matricula'], 'session_id': session_id},
+                    tra010_record,
+                    upsert=True
+                )
+                
+                # Save TRA020 analysis
+                tra020_record = {
+                    'matricula': vehicle_data['matricula'],
+                    'session_id': session_id,
+                    'vehicle_ref': vehicle_data,
+                    'analysis_date': datetime.now(),
+                    **tra020_eligibility
+                }
+                db['tra020_analysis'].replace_one(
+                    {'matricula': vehicle_data['matricula'], 'session_id': session_id},
+                    tra020_record,
+                    upsert=True
+                )
+                
+                # Clean up temp file
+                os.remove(filepath)
+                processed_count += 1
+                
+            except Exception as e:
+                errors.append(f'{file.filename}: {str(e)}')
+                continue
+        
+        if processed_count == 0:
+            return jsonify({
+                'success': False,
+                'error': 'No files were processed successfully',
+                'details': errors
+            }), 400
+        
+        return jsonify({
+            'success': True,
+            'message': f'Processed {processed_count} file(s) successfully',
+            'processed_count': processed_count,
+            'errors': errors if errors else []
+        })
+        
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+@app.route('/api/upload-pdf', methods=['POST'])
+def upload_pdf():
+    """Upload and process a DGT PDF file"""
+    try:
+        # Get session ID from header
+        session_id = get_session_id()
+        if not session_id:
+            return jsonify({'success': False, 'error': 'Session ID required'}), 400
+        
+        if 'file' not in request.files:
+            return jsonify({'success': False, 'error': 'No file provided'}), 400
+        
+        file = request.files['file']
+        
+        if file.filename == '':
+            return jsonify({'success': False, 'error': 'No file selected'}), 400
+        
+        if not file.filename.endswith('.pdf'):
+            return jsonify({'success': False, 'error': 'File must be a PDF'}), 400
+        
+        # Save file temporarily
+        upload_dir = '/tmp/cae_uploads'
+        os.makedirs(upload_dir, exist_ok=True)
+        filepath = os.path.join(upload_dir, file.filename)
+        file.save(filepath)
+        
+        # Import processing functions
+        from mongodb_setup import (
+            extract_vehicle_data_from_pdf,
+            calculate_tra050_eligibility
+        )
+        
+        # Process PDF
+        vehicle_data = extract_vehicle_data_from_pdf(filepath)
+        
+        if not vehicle_data or not vehicle_data.get('matricula'):
+            return jsonify({
+                'success': False,
+                'error': 'Could not extract vehicle data from PDF'
+            }), 400
+        
+        # Add session_id to vehicle data
+        vehicle_data['session_id'] = session_id
+        vehicle_data['upload_date'] = datetime.now()
+        
+        # Calculate TRA050 eligibility
+        eligibility = calculate_tra050_eligibility(vehicle_data)
+        
+        # Save to database
+        db = get_db()
+        
+        # Insert/update vehicle (with session_id)
+        db['vehicles'].replace_one(
+            {'matricula': vehicle_data['matricula'], 'session_id': session_id},
+            vehicle_data,
+            upsert=True
+        )
+        
+        # Insert/update analysis (with session_id)
+        analysis_record = {
+            'matricula': vehicle_data['matricula'],
+            'session_id': session_id,
+            'vehicle_ref': vehicle_data,
+            'analysis_date': datetime.now(),
+            **eligibility
+        }
+        
+        db['tra050_analysis'].replace_one(
+            {'matricula': vehicle_data['matricula'], 'session_id': session_id},
+            analysis_record,
+            upsert=True
+        )
+        
+        # Clean up temp file
+        os.remove(filepath)
+        
+        # Return results
+        return jsonify({
+            'success': True,
+            'message': 'PDF processed successfully',
+            'vehicle': {
+                'matricula': vehicle_data['matricula'],
+                'marca': vehicle_data.get('marca'),
+                'modelo': vehicle_data.get('modelo'),
+                'tipo_vehiculo': vehicle_data.get('tipo_vehiculo'),
+                'categoria_vehiculo': vehicle_data.get('categoria_vehiculo'),
+                'tipo_combustible': vehicle_data.get('tipo_combustible'),
+                'fecha_matriculacion': vehicle_data.get('fecha_matriculacion'),
+                'bastidor': vehicle_data.get('bastidor'),
+                'km_anuales_promedio': vehicle_data.get('km_anuales_promedio'),
+                'itv_history': vehicle_data.get('itv_history', []),
+                'eligible': eligibility['eligible'],
+                'reasons': eligibility['reasons'],
+                'estimated_cae_value_eur': eligibility['estimated_cae_value_eur'],
+                'estimated_kwh_savings': eligibility['estimated_kwh_savings'],
+                'baseline_energy_consumption_kwh': eligibility.get('baseline_energy_consumption_kwh'),
+                'replacement_energy_consumption_kwh': eligibility.get('replacement_energy_consumption_kwh')
+            }
+        })
+        
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+if __name__ == '__main__':
+    print("🚀 CAE Calculator REST API Server")
+    print("=" * 70)
+    print(f"📊 Database: {DB_NAME}")
+    print(f"🌐 Endpoints available:")
+    print(f"   GET /api/health                    - Health check")
+    print(f"   GET /api/summary                   - Fleet summary")
+    print(f"   GET /api/vehicles                  - All vehicles")
+    print(f"   GET /api/vehicles/<matricula>      - Specific vehicle")
+    print(f"   GET /api/tra050/eligible           - Eligible vehicles")
+    print(f"   GET /api/tra050/not-eligible       - Not eligible vehicles")
+    print(f"   GET /api/tra050/top-opportunities  - Top opportunities")
+    print(f"   GET /api/tra_fichas                - TRA ficha catalog")
+    print(f"   GET /api/tra_fichas/<code>         - Specific ficha")
+    print("=" * 70)
+    print(f"\n🔗 Server starting on http://0.0.0.0:5000")
+    print(f"📝 CORS enabled for cross-origin requests")
+    print()
+    
+    app.run(host='0.0.0.0', port=5000, debug=True)

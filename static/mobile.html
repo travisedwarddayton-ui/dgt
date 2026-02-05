@@ -1,0 +1,981 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>CAE Gratis - Evaluación de Certificados de Ahorro Energético</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+            min-height: 100vh;
+            color: #fff;
+            overflow-x: hidden;
+        }
+
+        /* Hide mobile on desktop */
+        @media (min-width: 769px) {
+            body {
+                display: none;
+            }
+        }
+
+        .mobile-container {
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Step 1: Welcome Screen */
+        .welcome-screen {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            padding: 20px;
+            justify-content: space-between;
+        }
+
+        .welcome-header {
+            text-align: center;
+            margin-top: 60px;
+        }
+
+        .logo {
+            font-size: 64px;
+            margin-bottom: 20px;
+            animation: float 3s ease-in-out infinite;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+        }
+
+        .welcome-title {
+            font-size: 28px;
+            font-weight: 700;
+            margin-bottom: 10px;
+            background: linear-gradient(135deg, #60a5fa 0%, #a78bfa 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .welcome-subtitle {
+            font-size: 16px;
+            color: #94a3b8;
+            line-height: 1.5;
+            margin-bottom: 40px;
+        }
+
+        .benefits {
+            margin: 40px 0;
+        }
+
+        .benefit-item {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 16px;
+            padding: 20px;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: flex-start;
+            gap: 15px;
+        }
+
+        .benefit-icon {
+            font-size: 32px;
+            flex-shrink: 0;
+        }
+
+        .benefit-content h3 {
+            font-size: 18px;
+            margin-bottom: 5px;
+            color: #fff;
+        }
+
+        .benefit-content p {
+            font-size: 14px;
+            color: #94a3b8;
+            line-height: 1.4;
+        }
+
+        .welcome-actions {
+            margin-bottom: 40px;
+        }
+
+        .btn-primary {
+            width: 100%;
+            padding: 18px;
+            background: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%);
+            border: none;
+            border-radius: 16px;
+            color: white;
+            font-size: 18px;
+            font-weight: 600;
+            cursor: pointer;
+            box-shadow: 0 10px 30px rgba(59, 130, 246, 0.3);
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .btn-primary:active {
+            transform: scale(0.98);
+            box-shadow: 0 5px 20px rgba(59, 130, 246, 0.4);
+        }
+
+        .btn-secondary {
+            width: 100%;
+            padding: 18px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 16px;
+            color: white;
+            font-size: 16px;
+            font-weight: 500;
+            cursor: pointer;
+            margin-top: 15px;
+            transition: background 0.2s;
+        }
+
+        .btn-secondary:active {
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        /* Step 2: Upload Screen */
+        .upload-screen {
+            display: none;
+            flex: 1;
+            flex-direction: column;
+            padding: 20px;
+        }
+
+        .upload-screen.active {
+            display: flex;
+        }
+
+        .upload-header {
+            margin-bottom: 30px;
+        }
+
+        .back-btn {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            padding: 12px 20px;
+            color: white;
+            font-size: 16px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 20px;
+        }
+
+        .upload-title {
+            font-size: 24px;
+            font-weight: 700;
+            margin-bottom: 10px;
+        }
+
+        .upload-subtitle {
+            font-size: 14px;
+            color: #94a3b8;
+            line-height: 1.5;
+        }
+
+        .upload-area {
+            flex: 1;
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            border: 2px dashed rgba(255, 255, 255, 0.2);
+            border-radius: 20px;
+            padding: 40px 20px;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-bottom: 20px;
+        }
+
+        .upload-area.dragover {
+            border-color: #3b82f6;
+            background: rgba(59, 130, 246, 0.1);
+        }
+
+        .upload-icon {
+            font-size: 64px;
+            margin-bottom: 20px;
+            opacity: 0.5;
+        }
+
+        .upload-text h3 {
+            font-size: 18px;
+            margin-bottom: 10px;
+        }
+
+        .upload-text p {
+            font-size: 14px;
+            color: #94a3b8;
+        }
+
+        .file-input {
+            display: none;
+        }
+
+        .file-list {
+            margin-bottom: 20px;
+        }
+
+        .file-item {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            padding: 15px;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .file-info {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex: 1;
+        }
+
+        .file-icon {
+            font-size: 24px;
+        }
+
+        .file-name {
+            font-size: 14px;
+            color: #fff;
+        }
+
+        .file-size {
+            font-size: 12px;
+            color: #94a3b8;
+        }
+
+        .remove-file {
+            background: rgba(239, 68, 68, 0.2);
+            border: none;
+            border-radius: 8px;
+            color: #ef4444;
+            padding: 8px 12px;
+            font-size: 12px;
+            cursor: pointer;
+        }
+
+        .upload-progress {
+            display: none;
+            margin-bottom: 20px;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 4px;
+            overflow: hidden;
+            margin-bottom: 10px;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #3b82f6 0%, #8b5cf6 100%);
+            width: 0%;
+            transition: width 0.3s;
+        }
+
+        .progress-text {
+            text-align: center;
+            font-size: 14px;
+            color: #94a3b8;
+        }
+
+        /* Step 3: Dashboard Screen */
+        .dashboard-screen {
+            display: none;
+            flex: 1;
+            flex-direction: column;
+            padding: 20px;
+        }
+
+        .dashboard-screen.active {
+            display: flex;
+        }
+
+        .dashboard-header {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 20px;
+            padding: 25px;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .dashboard-header h1 {
+            font-size: 20px;
+            margin-bottom: 5px;
+        }
+
+        .dashboard-header p {
+            font-size: 14px;
+            color: #94a3b8;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .stat-card-mobile {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 16px;
+            padding: 20px;
+            text-align: center;
+        }
+
+        .stat-card-mobile .label {
+            font-size: 12px;
+            color: #94a3b8;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 10px;
+        }
+
+        .stat-card-mobile .value {
+            font-size: 24px;
+            font-weight: 700;
+            background: linear-gradient(135deg, #60a5fa 0%, #a78bfa 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .full-width-stat {
+            grid-column: 1 / -1;
+        }
+
+        .full-width-stat .value {
+            font-size: 32px;
+        }
+
+        .tra-badges {
+            display: flex;
+            gap: 8px;
+            justify-content: center;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .tra-badge-mobile {
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .tra-badge-mobile.tra050 {
+            background: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%);
+        }
+
+        .tra-badge-mobile.tra010 {
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+        }
+
+        .tra-badge-mobile.tra020 {
+            background: linear-gradient(135deg, #06b6d4 0%, #0891b2 100%);
+        }
+
+        .whatsapp-card {
+            background: rgba(37, 211, 102, 0.1);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(37, 211, 102, 0.2);
+            border-radius: 20px;
+            padding: 30px 25px;
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .whatsapp-card h2 {
+            font-size: 20px;
+            margin-bottom: 15px;
+        }
+
+        .whatsapp-card p {
+            font-size: 14px;
+            color: #94a3b8;
+            margin-bottom: 25px;
+            line-height: 1.5;
+        }
+
+        .btn-whatsapp {
+            width: 100%;
+            padding: 18px;
+            background: linear-gradient(135deg, #25d366 0%, #128c7e 100%);
+            border: none;
+            border-radius: 16px;
+            color: white;
+            font-size: 18px;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            box-shadow: 0 10px 30px rgba(37, 211, 102, 0.3);
+            transition: transform 0.2s;
+        }
+
+        .btn-whatsapp:active {
+            transform: scale(0.98);
+        }
+
+        .details-section {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 20px;
+            padding: 25px;
+            margin-bottom: 20px;
+        }
+
+        .details-section h3 {
+            font-size: 16px;
+            margin-bottom: 15px;
+            color: #94a3b8;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .detail-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 12px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .detail-item:last-child {
+            border-bottom: none;
+        }
+
+        .detail-label {
+            font-size: 14px;
+            color: #94a3b8;
+        }
+
+        .detail-value {
+            font-size: 14px;
+            font-weight: 600;
+            color: #fff;
+        }
+
+        .loading-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(15, 23, 42, 0.95);
+            backdrop-filter: blur(10px);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+        }
+
+        .loading-overlay.active {
+            display: flex;
+        }
+
+        .spinner {
+            width: 50px;
+            height: 50px;
+            border: 4px solid rgba(255, 255, 255, 0.1);
+            border-top-color: #3b82f6;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-bottom: 20px;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .loading-text {
+            font-size: 16px;
+            color: #94a3b8;
+        }
+    </style>
+</head>
+<body>
+    <div class="mobile-container">
+        <!-- Step 1: Welcome Screen -->
+        <div class="welcome-screen" id="welcomeScreen">
+            <div>
+                <div class="welcome-header">
+                    <div class="logo">🚗</div>
+                    <h1 class="welcome-title">Evaluación CAE Gratuita</h1>
+                    <p class="welcome-subtitle">Descubre el valor de tus Certificados de Ahorro Energético para tu flota</p>
+                </div>
+
+                <div class="benefits">
+                    <div class="benefit-item">
+                        <div class="benefit-icon">⚡</div>
+                        <div class="benefit-content">
+                            <h3>Valoración Instantánea</h3>
+                            <p>Análisis automático de TRA050, TRA010 y TRA020 en segundos</p>
+                        </div>
+                    </div>
+                    <div class="benefit-item">
+                        <div class="benefit-icon">💰</div>
+                        <div class="benefit-content">
+                            <h3>Valor Total CAE</h3>
+                        <p>Calculamos el valor monetario de tus CAEs apilables (€125/MWh)</p>
+                        </div>
+                    </div>
+                    <div class="benefit-item">
+                        <div class="benefit-icon">📊</div>
+                        <div class="benefit-content">
+                            <h3>Basado en DGT/MITECO</h3>
+                            <p>Metodología oficial con datos reales de tu flota</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="welcome-actions">
+                <button class="btn-primary" onclick="goToUpload()">
+                    Comenzar Evaluación Gratis
+                </button>
+                <button class="btn-secondary" onclick="window.location.href='/'">
+                    Ver Dashboard Completo
+                </button>
+            </div>
+        </div>
+
+        <!-- Step 2: Upload Screen -->
+        <div class="upload-screen" id="uploadScreen">
+            <div class="upload-header">
+                <button class="back-btn" onclick="goToWelcome()">
+                    ← Volver
+                </button>
+                <h2 class="upload-title">Sube tus Fichas Técnicas</h2>
+                <p class="upload-subtitle">Arrastra o selecciona los PDFs de la DGT de tus vehículos</p>
+            </div>
+
+            <div class="upload-area" id="uploadArea" onclick="document.getElementById('fileInput').click()">
+                <div class="upload-icon">📄</div>
+                <div class="upload-text">
+                    <h3>Toca para seleccionar archivos</h3>
+                    <p>PDFs de la DGT (máx 10MB cada uno)</p>
+                </div>
+            </div>
+
+            <input type="file" id="fileInput" class="file-input" accept=".pdf" multiple onchange="handleFiles(this.files)">
+
+            <div class="file-list" id="fileList"></div>
+
+            <div class="upload-progress" id="uploadProgress">
+                <div class="progress-bar">
+                    <div class="progress-fill" id="progressFill"></div>
+                </div>
+                <div class="progress-text" id="progressText">Procesando archivos...</div>
+            </div>
+
+            <button class="btn-primary" id="analyzeBtn" style="display: none;" onclick="analyzeFiles()">
+                Analizar Vehículos (€ GRATIS)
+            </button>
+        </div>
+
+        <!-- Step 3: Dashboard Screen -->
+        <div class="dashboard-screen" id="dashboardScreen">
+            <div class="dashboard-header">
+                <h1>📊 Tu Análisis CAE</h1>
+                <p>Resultados de tu flota</p>
+            </div>
+
+            <div class="stats-grid">
+                <div class="stat-card-mobile">
+                    <div class="label">Vehículos</div>
+                    <div class="value" id="mobileTotalVehicles">0</div>
+                </div>
+                <div class="stat-card-mobile">
+                    <div class="label">Elegibles</div>
+                    <div class="value" id="mobileEligibleVehicles">0</div>
+                </div>
+                <div class="stat-card-mobile full-width-stat">
+                    <div class="label">Valor Total CAE</div>
+                    <div class="value" id="mobileTotalCAE">€0</div>
+                </div>
+            </div>
+
+            <div class="tra-badges" id="mobileTRABadges">
+                <!-- Badges will be inserted dynamically -->
+            </div>
+
+            <div class="whatsapp-card">
+                <h2>💬 Conecta con un Experto</h2>
+                <p>Enviamos tu análisis por WhatsApp para asesorarte sobre la tramitación y venta de tus CAEs</p>
+                <button class="btn-whatsapp" onclick="sendMobileWhatsAppMessage()">
+                    <span style="font-size: 24px;">📱</span>
+                    Enviar Análisis por WhatsApp
+                </button>
+            </div>
+
+            <div class="details-section">
+                <h3>Desglose por Medida</h3>
+                <div id="mobileDetailsBreakdown">
+                    <!-- Details will be inserted dynamically -->
+                </div>
+            </div>
+
+            <button class="btn-secondary" onclick="location.reload()">
+                🔄 Analizar Más Vehículos
+            </button>
+        </div>
+
+        <!-- Loading Overlay -->
+        <div class="loading-overlay" id="loadingOverlay">
+            <div class="spinner"></div>
+            <div class="loading-text">Analizando tu flota...</div>
+        </div>
+    </div>
+
+    <script>
+        // Session management
+        let SESSION_ID = localStorage.getItem('cae_session_id');
+        if (!SESSION_ID) {
+            SESSION_ID = 'session_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
+            localStorage.setItem('cae_session_id', SESSION_ID);
+        }
+
+        const API_BASE = window.location.origin + '/api';
+        let uploadedFiles = [];
+
+        // Navigation
+        function goToUpload() {
+            document.getElementById('welcomeScreen').style.display = 'none';
+            document.getElementById('uploadScreen').classList.add('active');
+        }
+
+        function goToWelcome() {
+            document.getElementById('uploadScreen').classList.remove('active');
+            document.getElementById('welcomeScreen').style.display = 'flex';
+            uploadedFiles = [];
+            document.getElementById('fileList').innerHTML = '';
+            document.getElementById('analyzeBtn').style.display = 'none';
+        }
+
+        function goToDashboard() {
+            document.getElementById('uploadScreen').classList.remove('active');
+            document.getElementById('dashboardScreen').classList.add('active');
+            loadDashboardData();
+        }
+
+        // File handling
+        function handleFiles(files) {
+            const fileList = document.getElementById('fileList');
+            const analyzeBtn = document.getElementById('analyzeBtn');
+            
+            Array.from(files).forEach(file => {
+                if (file.type === 'application/pdf' && file.size <= 10 * 1024 * 1024) {
+                    uploadedFiles.push(file);
+                    
+                    const fileItem = document.createElement('div');
+                    fileItem.className = 'file-item';
+                    fileItem.innerHTML = `
+                        <div class="file-info">
+                            <div class="file-icon">📄</div>
+                            <div>
+                                <div class="file-name">${file.name}</div>
+                                <div class="file-size">${(file.size / 1024).toFixed(1)} KB</div>
+                            </div>
+                        </div>
+                        <button class="remove-file" onclick="removeFile('${file.name}')">✕</button>
+                    `;
+                    fileList.appendChild(fileItem);
+                }
+            });
+
+            if (uploadedFiles.length > 0) {
+                analyzeBtn.style.display = 'block';
+            }
+        }
+
+        function removeFile(fileName) {
+            uploadedFiles = uploadedFiles.filter(f => f.name !== fileName);
+            const fileItems = document.querySelectorAll('.file-item');
+            fileItems.forEach(item => {
+                if (item.textContent.includes(fileName)) {
+                    item.remove();
+                }
+            });
+
+            if (uploadedFiles.length === 0) {
+                document.getElementById('analyzeBtn').style.display = 'none';
+            }
+        }
+
+        // File upload and analysis
+        async function analyzeFiles() {
+            const loadingOverlay = document.getElementById('loadingOverlay');
+            const uploadProgress = document.getElementById('uploadProgress');
+            const progressFill = document.getElementById('progressFill');
+            const progressText = document.getElementById('progressText');
+
+            loadingOverlay.classList.add('active');
+            uploadProgress.style.display = 'block';
+
+            const formData = new FormData();
+            uploadedFiles.forEach(file => {
+                formData.append('files', file);
+            });
+
+            try {
+                // Simulate progress
+                let progress = 0;
+                const progressInterval = setInterval(() => {
+                    progress += 5;
+                    if (progress <= 90) {
+                        progressFill.style.width = progress + '%';
+                        progressText.textContent = `Procesando... ${progress}%`;
+                    }
+                }, 200);
+
+                const response = await fetch('/upload', {
+                    method: 'POST',
+                    headers: {
+                        'X-Session-ID': SESSION_ID
+                    },
+                    body: formData
+                });
+
+                clearInterval(progressInterval);
+                progressFill.style.width = '100%';
+                progressText.textContent = 'Análisis completado';
+
+                if (response.ok) {
+                    setTimeout(() => {
+                        loadingOverlay.classList.remove('active');
+                        uploadProgress.style.display = 'none';
+                        goToDashboard();
+                    }, 1000);
+                } else {
+                    throw new Error('Upload failed');
+                }
+            } catch (error) {
+                console.error('Error uploading files:', error);
+                alert('Error al procesar los archivos. Por favor, intenta de nuevo.');
+                loadingOverlay.classList.remove('active');
+                uploadProgress.style.display = 'none';
+            }
+        }
+
+        // Dashboard data loading
+        async function loadDashboardData() {
+            try {
+                const response = await fetch(`${API_BASE}/combined-summary`, {
+                    headers: {
+                        'X-Session-ID': SESSION_ID
+                    }
+                });
+
+                const data = await response.json();
+                if (data.success) {
+                    updateDashboard(data.summary);
+                }
+            } catch (error) {
+                console.error('Error loading dashboard data:', error);
+            }
+        }
+
+        function updateDashboard(summary) {
+            // Update stats
+            document.getElementById('mobileTotalVehicles').textContent = summary.total_vehicles || 0;
+            
+            const totalEligible = (summary.tra050?.eligible || 0) + 
+                                 (summary.tra010?.eligible || 0) + 
+                                 (summary.tra020?.eligible || 0);
+            document.getElementById('mobileEligibleVehicles').textContent = totalEligible;
+            
+            const totalCAE = summary.combined?.total_cae_eur || 0;
+            document.getElementById('mobileTotalCAE').textContent = 
+                '€' + totalCAE.toLocaleString('es-ES', { maximumFractionDigits: 0 });
+
+            // Update TRA badges
+            const badgesContainer = document.getElementById('mobileTRABadges');
+            badgesContainer.innerHTML = '';
+            
+            if (summary.tra050?.eligible > 0) {
+                badgesContainer.innerHTML += `
+                    <div class="tra-badge-mobile tra050">
+                        ⚡ TRA050: ${summary.tra050.eligible}
+                    </div>
+                `;
+            }
+            if (summary.tra010?.eligible > 0) {
+                badgesContainer.innerHTML += `
+                    <div class="tra-badge-mobile tra010">
+                        🛞 TRA010: ${summary.tra010.eligible}
+                    </div>
+                `;
+            }
+            if (summary.tra020?.eligible > 0) {
+                badgesContainer.innerHTML += `
+                    <div class="tra-badge-mobile tra020">
+                        📡 TRA020: ${summary.tra020.eligible}
+                    </div>
+                `;
+            }
+
+            // Update breakdown
+            const breakdownContainer = document.getElementById('mobileDetailsBreakdown');
+            breakdownContainer.innerHTML = `
+                <div class="detail-item">
+                    <span class="detail-label">TRA050 (Electrificación)</span>
+                    <span class="detail-value">€${(summary.tra050?.total_cae_eur || 0).toLocaleString('es-ES', { maximumFractionDigits: 0 })}</span>
+                </div>
+                <div class="detail-item">
+                    <span class="detail-label">TRA010 (Neumáticos)</span>
+                    <span class="detail-value">€${(summary.tra010?.total_cae_eur || 0).toLocaleString('es-ES', { maximumFractionDigits: 0 })}</span>
+                </div>
+                <div class="detail-item">
+                    <span class="detail-label">TRA020 (Telemática)</span>
+                    <span class="detail-value">€${(summary.tra020?.total_cae_eur || 0).toLocaleString('es-ES', { maximumFractionDigits: 0 })}</span>
+                </div>
+                <div class="detail-item">
+                    <span class="detail-label">Ahorro Energético Total</span>
+                    <span class="detail-value">${(summary.combined?.total_kwh_savings || 0).toLocaleString('es-ES', { maximumFractionDigits: 0 })} kWh</span>
+                </div>
+            `;
+        }
+
+        // WhatsApp integration
+        async function sendMobileWhatsAppMessage() {
+            try {
+                console.log('WhatsApp button clicked');
+                console.log('Session ID:', SESSION_ID);
+                console.log('API Base:', API_BASE);
+                
+                // Refresh data
+                const response = await fetch(`${API_BASE}/combined-summary`, {
+                    headers: {
+                        'X-Session-ID': SESSION_ID
+                    }
+                });
+
+                console.log('Response status:', response.status);
+                
+                const data = await response.json();
+                console.log('Response data:', data);
+                
+                if (!data.success) {
+                    throw new Error('Failed to load data');
+                }
+
+                const summary = data.summary;
+                const totalCAE = summary.combined?.total_cae_eur || 0;
+                const totalVehicles = summary.total_vehicles || 0;
+                const totalEligible = (summary.tra050?.eligible || 0) + 
+                                     (summary.tra010?.eligible || 0) + 
+                                     (summary.tra020?.eligible || 0);
+
+                console.log('Total vehicles:', totalVehicles);
+                console.log('Total eligible:', totalEligible);
+                console.log('Total CAE:', totalCAE);
+
+                // Build message
+                let message = '🚗 *ANÁLISIS CAE - FLOTA*\n\n';
+                message += '📊 *Resumen General:*\n';
+                message += '• Total Vehículos: ' + totalVehicles + '\n';
+                message += '• Vehículos Elegibles: ' + totalEligible + '\n';
+                message += '• *Valor Total CAE: €' + totalCAE.toLocaleString('es-ES', { maximumFractionDigits: 0 }) + '*\n\n';
+                
+                message += '💰 *Desglose por Medida:*\n';
+                if (summary.tra050 && summary.tra050.eligible > 0) {
+                    message += '⚡ TRA050 (Electrificación): €' + (summary.tra050.total_cae_eur || 0).toLocaleString('es-ES', { maximumFractionDigits: 0 }) + '\n';
+                }
+                if (summary.tra010 && summary.tra010.eligible > 0) {
+                    message += '🛞 TRA010 (Neumáticos): €' + (summary.tra010.total_cae_eur || 0).toLocaleString('es-ES', { maximumFractionDigits: 0 }) + '\n';
+                }
+                if (summary.tra020 && summary.tra020.eligible > 0) {
+                    message += '📡 TRA020 (Telemática): €' + (summary.tra020.total_cae_eur || 0).toLocaleString('es-ES', { maximumFractionDigits: 0 }) + '\n';
+                }
+                
+                message += '\n📋 *Información Adicional:*\n';
+                message += '• Precio conservador: €125/MWh\n';
+                message += '• Rango mercado 2026: €115-€140/MWh\n';
+                message += '• Medidas apilables: ✅\n';
+                message += '• Metodología: TRA050/TRA010/TRA020 MITECO\n\n';
+                
+                message += '¿Cómo procedo con la tramitación y venta de estos CAEs?';
+
+                console.log('Message built:', message.substring(0, 100) + '...');
+
+                const phone = '34695651093';
+                const whatsappURL = 'https://wa.me/' + phone + '?text=' + encodeURIComponent(message);
+                
+                console.log('Opening WhatsApp URL:', whatsappURL.substring(0, 100) + '...');
+                
+                window.location.href = whatsappURL;
+            } catch (error) {
+                console.error('Error sending WhatsApp message:', error);
+                alert('Error al preparar el mensaje: ' + error.message + '\n\nPor favor, intenta de nuevo.');
+            }
+        }
+
+        // Drag and drop handling
+        const uploadArea = document.getElementById('uploadArea');
+        
+        ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+            uploadArea?.addEventListener(eventName, preventDefaults, false);
+        });
+
+        function preventDefaults(e) {
+            e.preventDefault();
+            e.stopPropagation();
+        }
+
+        ['dragenter', 'dragover'].forEach(eventName => {
+            uploadArea?.addEventListener(eventName, () => {
+                uploadArea.classList.add('dragover');
+            });
+        });
+
+        ['dragleave', 'drop'].forEach(eventName => {
+            uploadArea?.addEventListener(eventName, () => {
+                uploadArea.classList.remove('dragover');
+            });
+        });
+
+        uploadArea?.addEventListener('drop', (e) => {
+            const files = e.dataTransfer.files;
+            handleFiles(files);
+        });
+    </script>
+</body>
+</html>

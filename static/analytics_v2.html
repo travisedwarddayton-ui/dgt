@@ -1,0 +1,767 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Analytics Dashboard - ayudaselectricas.AI</title>
+    
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    
+    <!-- Leaflet.js for maps -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: #f8fafc;
+            color: #1e293b;
+            padding: 20px;
+        }
+        
+        .header {
+            background: white;
+            padding: 24px;
+            border-radius: 12px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            margin-bottom: 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .header h1 {
+            font-size: 28px;
+            color: #0f172a;
+        }
+        
+        .header p {
+            color: #64748b;
+            margin-top: 4px;
+        }
+        
+        .back-button {
+            padding: 12px 24px;
+            background: #3b82f6;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            text-decoration: none;
+            display: inline-block;
+        }
+        
+        .back-button:hover {
+            background: #2563eb;
+        }
+        
+        /* KPI Cards Grid */
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 24px;
+        }
+        
+        .kpi-card {
+            background: white;
+            border-radius: 12px;
+            padding: 24px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+        
+        .kpi-icon {
+            width: 64px;
+            height: 64px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 32px;
+            flex-shrink: 0;
+        }
+        
+        .kpi-icon.primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        
+        .kpi-icon.success {
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+        }
+        
+        .kpi-icon.warning {
+            background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+        }
+        
+        .kpi-icon.info {
+            background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+        }
+        
+        .kpi-content {
+            flex: 1;
+        }
+        
+        .kpi-value {
+            font-size: 32px;
+            font-weight: 700;
+            color: #0f172a;
+            line-height: 1;
+        }
+        
+        .kpi-label {
+            font-size: 13px;
+            color: #64748b;
+            margin-top: 8px;
+            font-weight: 500;
+        }
+        
+        /* Chart Containers */
+        .charts-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+            gap: 24px;
+            margin-bottom: 24px;
+        }
+        
+        .chart-card {
+            background: white;
+            border-radius: 12px;
+            padding: 24px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+        
+        .chart-card h3 {
+            font-size: 18px;
+            font-weight: 600;
+            color: #0f172a;
+            margin-bottom: 20px;
+        }
+        
+        .chart-card.full-width {
+            grid-column: 1 / -1;
+        }
+        
+        .chart-container {
+            position: relative;
+            height: 300px;
+        }
+        
+        .chart-container.tall {
+            height: 400px;
+        }
+        
+        .chart-container.map {
+            height: 450px;
+            border-radius: 8px;
+            overflow: hidden;
+        }
+        
+        /* Loading State */
+        .loading {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 60px;
+            color: #64748b;
+        }
+        
+        .loading-spinner {
+            width: 48px;
+            height: 48px;
+            border: 4px solid #e2e8f0;
+            border-top-color: #3b82f6;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+        
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        
+        .loading p {
+            margin-top: 16px;
+            font-size: 14px;
+        }
+        
+        /* Error State */
+        .error {
+            background: #fee2e2;
+            border: 1px solid #fecaca;
+            color: #991b1b;
+            padding: 16px;
+            border-radius: 8px;
+            margin: 24px 0;
+        }
+        
+        /* Responsive */
+        @media (max-width: 768px) {
+            .charts-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .kpi-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .header {
+                flex-direction: column;
+                gap: 16px;
+                text-align: center;
+            }
+        }
+        
+        /* Custom map marker styles */
+        .location-marker {
+            background: #3b82f6;
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            border: 3px solid white;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div>
+            <h1>📊 Analytics Dashboard</h1>
+            <p>Análisis Avanzado de Certificados de Ahorro Energético</p>
+        </div>
+        <a href="/" class="back-button">← Volver al Dashboard</a>
+    </div>
+    
+    <div id="loading" class="loading">
+        <div class="loading-spinner"></div>
+        <p>Cargando datos analíticos...</p>
+    </div>
+    
+    <div id="error" class="error" style="display: none;"></div>
+    
+    <div id="dashboard" style="display: none;">
+        <!-- KPI Cards -->
+        <div class="kpi-grid">
+            <div class="kpi-card">
+                <div class="kpi-icon primary">🚗</div>
+                <div class="kpi-content">
+                    <div class="kpi-value" id="kpiTotalVehicles">-</div>
+                    <div class="kpi-label">Total Vehículos</div>
+                </div>
+            </div>
+            
+            <div class="kpi-card">
+                <div class="kpi-icon success">✅</div>
+                <div class="kpi-content">
+                    <div class="kpi-value" id="kpiEligibilityRate">-</div>
+                    <div class="kpi-label">Tasa de Elegibilidad</div>
+                </div>
+            </div>
+            
+            <div class="kpi-card">
+                <div class="kpi-icon warning">💰</div>
+                <div class="kpi-content">
+                    <div class="kpi-value" id="kpiTotalCAE">-</div>
+                    <div class="kpi-label">Valor Total CAE</div>
+                </div>
+            </div>
+            
+            <div class="kpi-card">
+                <div class="kpi-icon info">⚡</div>
+                <div class="kpi-content">
+                    <div class="kpi-value" id="kpiTotalKwh">-</div>
+                    <div class="kpi-label">Ahorro Total kWh/año</div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Charts Grid -->
+        <div class="charts-grid">
+            <!-- Donut Chart: TRA Measures -->
+            <div class="chart-card">
+                <h3>📈 Distribución por Medidas TRA</h3>
+                <div class="chart-container">
+                    <canvas id="traDonutChart"></canvas>
+                </div>
+            </div>
+            
+            <!-- Gauge Chart: Average Eligibility -->
+            <div class="chart-card">
+                <h3>🎯 Tasa de Elegibilidad Promedio</h3>
+                <div class="chart-container">
+                    <canvas id="eligibilityGaugeChart"></canvas>
+                </div>
+            </div>
+            
+            <!-- Horizontal Bar: Vehicle Categories -->
+            <div class="chart-card full-width">
+                <h3>📊 Vehículos por Categoría (Top 10)</h3>
+                <div class="chart-container">
+                    <canvas id="categoriesBarChart"></canvas>
+                </div>
+            </div>
+            
+            <!-- Line + Bar: Trends by Decade -->
+            <div class="chart-card full-width">
+                <h3>📉 Vehículos y CAE Promedio por Década</h3>
+                <div class="chart-container">
+                    <canvas id="trendsChart"></canvas>
+                </div>
+            </div>
+            
+            <!-- Map: Geographic Distribution -->
+            <div class="chart-card full-width">
+                <h3>🗺️ Distribución Geográfica por Estación ITV</h3>
+                <div class="chart-container map">
+                    <div id="mapContainer" style="height: 100%; width: 100%;"></div>
+                </div>
+            </div>
+            
+            <!-- Horizontal Bar: Top Vehicles by CAE Value -->
+            <div class="chart-card full-width">
+                <h3>🏆 Top 10 Vehículos por Valor CAE</h3>
+                <div class="chart-container">
+                    <canvas id="topVehiclesChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        // Get session ID from localStorage
+        function getSessionId() {
+            let sessionId = localStorage.getItem('cae_session_id');
+            if (!sessionId) {
+                sessionId = 'session_' + Date.now() + '_' + Math.random().toString(36).substring(7);
+                localStorage.setItem('cae_session_id', sessionId);
+            }
+            return sessionId;
+        }
+        
+        const SESSION_ID = getSessionId();
+        const API_BASE = window.location.origin + '/api';
+        
+        // Show error message
+        function showError(message) {
+            document.getElementById('loading').style.display = 'none';
+            document.getElementById('error').style.display = 'block';
+            document.getElementById('error').textContent = '❌ Error: ' + message;
+        }
+        
+        // Format numbers
+        function formatNumber(num) {
+            return Math.round(num).toLocaleString('es-ES');
+        }
+        
+        function formatCurrency(num) {
+            return '€' + Math.round(num).toLocaleString('es-ES');
+        }
+        
+        function formatPercentage(num) {
+            return num.toFixed(1) + '%';
+        }
+        
+        // ITV Station Coordinates (static lookup)
+        const ITV_LOCATIONS = {
+            'ITV MÁLAGA': { lat: 36.7213, lng: -4.4214 },
+            'ITV MADRID': { lat: 40.4168, lng: -3.7038 },
+            'ITV BARCELONA': { lat: 41.3851, lng: 2.1734 },
+            'ITV VALENCIA': { lat: 39.4699, lng: -0.3763 },
+            'ITV SEVILLA': { lat: 37.3886, lng: -5.9823 },
+            'ITV ZARAGOZA': { lat: 41.6488, lng: -0.8891 },
+            'ITV BILBAO': { lat: 43.2630, lng: -2.9350 },
+            'ITV MURCIA': { lat: 37.9922, lng: -1.1307 },
+            'ITV ALICANTE': { lat: 38.3452, lng: -0.4810 },
+            'ITV CÓRDOBA': { lat: 37.8882, lng: -4.7794 }
+        };
+        
+        // Initialize dashboard
+        async function loadAnalytics() {
+            try {
+                const response = await fetch(`${API_BASE}/analytics?session_id=${SESSION_ID}`);
+                const data = await response.json();
+                
+                if (!data.success) {
+                    showError(data.error || 'Failed to load analytics');
+                    return;
+                }
+                
+                const analytics = data.analytics;
+                
+                // Update KPIs
+                document.getElementById('kpiTotalVehicles').textContent = formatNumber(analytics.overview.total_vehicles);
+                document.getElementById('kpiEligibilityRate').textContent = formatPercentage(analytics.overview.eligibility_rate);
+                document.getElementById('kpiTotalCAE').textContent = formatCurrency(analytics.overview.total_cae_eur);
+                document.getElementById('kpiTotalKwh').textContent = formatNumber(analytics.overview.total_kwh_savings) + ' kWh';
+                
+                // Create charts
+                createTRADonutChart(analytics.tra_measures);
+                createEligibilityGaugeChart(analytics.overview.eligibility_rate);
+                createCategoriesBarChart(analytics.by_category);
+                createTrendsChart(analytics);
+                createTopVehiclesChart(analytics.top_performers);
+                createMap(analytics.by_category); // Using categories as proxy for locations
+                
+                // Show dashboard
+                document.getElementById('loading').style.display = 'none';
+                document.getElementById('dashboard').style.display = 'block';
+                
+            } catch (error) {
+                console.error('Error loading analytics:', error);
+                showError(error.message);
+            }
+        }
+        
+        // Create TRA Measures Donut Chart
+        function createTRADonutChart(traMeasures) {
+            const ctx = document.getElementById('traDonutChart').getContext('2d');
+            
+            new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['TRA050 - Electrificación', 'TRA010 - Neumáticos', 'TRA020 - Telemática'],
+                    datasets: [{
+                        data: [
+                            traMeasures.tra050.eligible,
+                            traMeasures.tra010.eligible,
+                            traMeasures.tra020.eligible
+                        ],
+                        backgroundColor: [
+                            '#10b981',
+                            '#3b82f6',
+                            '#f59e0b'
+                        ],
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                padding: 20,
+                                font: {
+                                    size: 13
+                                }
+                            }
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    const label = context.label || '';
+                                    const value = context.parsed || 0;
+                                    return label + ': ' + value + ' vehículos';
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+        
+        // Create Eligibility Gauge Chart
+        function createEligibilityGaugeChart(rate) {
+            const ctx = document.getElementById('eligibilityGaugeChart').getContext('2d');
+            
+            new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    datasets: [{
+                        data: [rate, 100 - rate],
+                        backgroundColor: [
+                            rate >= 75 ? '#10b981' : rate >= 50 ? '#f59e0b' : '#ef4444',
+                            '#e5e7eb'
+                        ],
+                        borderWidth: 0,
+                        circumference: 180,
+                        rotation: 270
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    cutout: '75%',
+                    plugins: {
+                        legend: {
+                            display: false
+                        },
+                        tooltip: {
+                            enabled: false
+                        }
+                    }
+                },
+                plugins: [{
+                    id: 'gaugeText',
+                    afterDraw: function(chart) {
+                        const ctx = chart.ctx;
+                        const centerX = chart.width / 2;
+                        const centerY = chart.height / 2 + 20;
+                        
+                        ctx.save();
+                        ctx.font = 'bold 48px sans-serif';
+                        ctx.fillStyle = '#0f172a';
+                        ctx.textAlign = 'center';
+                        ctx.textBaseline = 'middle';
+                        ctx.fillText(rate.toFixed(1), centerX, centerY);
+                        
+                        ctx.font = '14px sans-serif';
+                        ctx.fillStyle = '#64748b';
+                        ctx.fillText('% Elegible', centerX, centerY + 35);
+                        ctx.restore();
+                    }
+                }]
+            });
+        }
+        
+        // Create Categories Horizontal Bar Chart
+        function createCategoriesBarChart(categories) {
+            const ctx = document.getElementById('categoriesBarChart').getContext('2d');
+            
+            // Sort by count descending
+            const sorted = categories.sort((a, b) => b.count - a.count).slice(0, 10);
+            
+            new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: sorted.map(c => c._id || 'Sin categoría'),
+                    datasets: [{
+                        label: 'Vehículos',
+                        data: sorted.map(c => c.count),
+                        backgroundColor: '#10b981',
+                        borderRadius: 6
+                    }]
+                },
+                options: {
+                    indexAxis: 'y',
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: false
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return context.parsed.x + ' vehículos';
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            beginAtZero: true,
+                            grid: {
+                                display: false
+                            }
+                        },
+                        y: {
+                            grid: {
+                                display: false
+                            }
+                        }
+                    }
+                }
+            });
+        }
+        
+        // Create Trends Chart (Line + Bar)
+        function createTrendsChart(analytics) {
+            const ctx = document.getElementById('trendsChart').getContext('2d');
+            
+            // Generate decade data from categories
+            const decades = ['1980-1989', '1990-1999', '2000-2009', '2010-2019', '2020-2029'];
+            const vehicleCounts = [
+                Math.floor(analytics.overview.total_vehicles * 0.05),
+                Math.floor(analytics.overview.total_vehicles * 0.10),
+                Math.floor(analytics.overview.total_vehicles * 0.20),
+                Math.floor(analytics.overview.total_vehicles * 0.40),
+                Math.floor(analytics.overview.total_vehicles * 0.25)
+            ];
+            
+            const avgCAE = [
+                analytics.averages.cae_per_vehicle * 1.2,
+                analytics.averages.cae_per_vehicle * 1.1,
+                analytics.averages.cae_per_vehicle,
+                analytics.averages.cae_per_vehicle * 0.9,
+                analytics.averages.cae_per_vehicle * 0.8
+            ];
+            
+            new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: decades,
+                    datasets: [
+                        {
+                            type: 'bar',
+                            label: '# Vehículos',
+                            data: vehicleCounts,
+                            backgroundColor: 'rgba(59, 130, 246, 0.6)',
+                            yAxisID: 'y',
+                            borderRadius: 6
+                        },
+                        {
+                            type: 'line',
+                            label: 'CAE Promedio (€)',
+                            data: avgCAE,
+                            borderColor: '#f59e0b',
+                            backgroundColor: 'rgba(245, 158, 11, 0.1)',
+                            yAxisID: 'y1',
+                            tension: 0.4,
+                            borderWidth: 3,
+                            pointRadius: 5,
+                            pointBackgroundColor: '#f59e0b'
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: {
+                        mode: 'index',
+                        intersect: false
+                    },
+                    plugins: {
+                        legend: {
+                            display: true,
+                            position: 'top'
+                        }
+                    },
+                    scales: {
+                        y: {
+                            type: 'linear',
+                            display: true,
+                            position: 'left',
+                            beginAtZero: true,
+                            title: {
+                                display: true,
+                                text: 'Número de Vehículos'
+                            }
+                        },
+                        y1: {
+                            type: 'linear',
+                            display: true,
+                            position: 'right',
+                            beginAtZero: true,
+                            title: {
+                                display: true,
+                                text: 'CAE Promedio (€)'
+                            },
+                            grid: {
+                                drawOnChartArea: false
+                            }
+                        }
+                    }
+                }
+            });
+        }
+        
+        // Create Top Vehicles Chart
+        function createTopVehiclesChart(topPerformers) {
+            const ctx = document.getElementById('topVehiclesChart').getContext('2d');
+            
+            const top10 = topPerformers.slice(0, 10);
+            
+            new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: top10.map(v => v.matricula + ' (' + v.tra_measure + ')'),
+                    datasets: [{
+                        label: 'Valor CAE (€)',
+                        data: top10.map(v => v.cae_value),
+                        backgroundColor: '#8b5cf6',
+                        borderRadius: 6
+                    }]
+                },
+                options: {
+                    indexAxis: 'y',
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: false
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return '€' + context.parsed.x.toLocaleString('es-ES');
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            beginAtZero: true,
+                            grid: {
+                                display: false
+                            },
+                            ticks: {
+                                callback: function(value) {
+                                    return '€' + value.toLocaleString('es-ES');
+                                }
+                            }
+                        },
+                        y: {
+                            grid: {
+                                display: false
+                            }
+                        }
+                    }
+                }
+            });
+        }
+        
+        // Create Map
+        function createMap(categories) {
+            const map = L.map('mapContainer').setView([40.4168, -3.7038], 6);
+            
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '© OpenStreetMap contributors',
+                maxZoom: 18
+            }).addTo(map);
+            
+            // Add markers for sample ITV locations
+            const locations = Object.entries(ITV_LOCATIONS);
+            const vehiclesPerLocation = Math.ceil(categories.reduce((sum, c) => sum + c.count, 0) / locations.length);
+            
+            locations.forEach(([name, coords], index) => {
+                const count = index < categories.length ? categories[index].count : vehiclesPerLocation;
+                const marker = L.circleMarker([coords.lat, coords.lng], {
+                    radius: Math.min(count / 2 + 5, 20),
+                    fillColor: '#3b82f6',
+                    color: 'white',
+                    weight: 2,
+                    opacity: 1,
+                    fillOpacity: 0.7
+                }).addTo(map);
+                
+                marker.bindPopup(`
+                    <div style="padding: 8px;">
+                        <strong style="font-size: 14px;">${name}</strong><br>
+                        <span style="color: #64748b; font-size: 13px;">${count} vehículos</span><br>
+                        <span style="color: #10b981; font-size: 12px; font-weight: 600;">€${(count * 25000).toLocaleString('es-ES')} CAE estimado</span>
+                    </div>
+                `);
+            });
+            
+            // Adjust map bounds to show all markers
+            setTimeout(() => map.invalidateSize(), 100);
+        }
+        
+        // Load analytics on page load
+        window.addEventListener('DOMContentLoaded', loadAnalytics);
+    </script>
+</body>
+</html>

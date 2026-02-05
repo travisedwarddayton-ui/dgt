@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test WhatsApp</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            padding: 20px;
+            background: #f0f0f0;
+        }
+        button {
+            padding: 20px 40px;
+            font-size: 18px;
+            background: #25d366;
+            color: white;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            margin: 10px;
+        }
+        button:hover {
+            background: #128c7e;
+        }
+        #log {
+            margin-top: 20px;
+            padding: 20px;
+            background: white;
+            border-radius: 10px;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+        .log-entry {
+            margin: 5px 0;
+            padding: 5px;
+            border-left: 3px solid #25d366;
+            background: #f9f9f9;
+        }
+        .error {
+            border-left-color: #ff0000;
+        }
+    </style>
+</head>
+<body>
+    <h1>WhatsApp Integration Test</h1>
+    
+    <button onclick="testSimpleWhatsApp()">Test 1: Simple WhatsApp</button>
+    <button onclick="testWithMessage()">Test 2: With Message</button>
+    <button onclick="testMobileFunction()">Test 3: Mobile Function</button>
+    
+    <div id="log"></div>
+
+    <script>
+        const SESSION_ID = 'test_session_' + Date.now();
+        const API_BASE = window.location.origin + '/api';
+        
+        function log(message, isError = false) {
+            const logDiv = document.getElementById('log');
+            const entry = document.createElement('div');
+            entry.className = 'log-entry' + (isError ? ' error' : '');
+            entry.textContent = new Date().toLocaleTimeString() + ' - ' + message;
+            logDiv.insertBefore(entry, logDiv.firstChild);
+            console.log(message);
+        }
+
+        function testSimpleWhatsApp() {
+            log('Test 1: Opening simple WhatsApp link');
+            const phone = '34695651093';
+            const url = 'https://wa.me/' + phone;
+            log('URL: ' + url);
+            window.location.href = url;
+        }
+
+        function testWithMessage() {
+            log('Test 2: Opening WhatsApp with message');
+            const phone = '34695651093';
+            const message = 'Hola, esto es un mensaje de prueba desde el CAE Calculator';
+            const url = 'https://wa.me/' + phone + '?text=' + encodeURIComponent(message);
+            log('URL: ' + url.substring(0, 100) + '...');
+            log('Message: ' + message);
+            window.location.href = url;
+        }
+
+        async function testMobileFunction() {
+            try {
+                log('Test 3: Testing mobile function');
+                log('Session ID: ' + SESSION_ID);
+                log('API Base: ' + API_BASE);
+                
+                // Fetch data
+                log('Fetching combined summary...');
+                const response = await fetch(API_BASE + '/combined-summary', {
+                    headers: {
+                        'X-Session-ID': SESSION_ID
+                    }
+                });
+
+                log('Response status: ' + response.status);
+                
+                const data = await response.json();
+                log('Response data received');
+                log('Success: ' + data.success);
+                
+                if (!data.success) {
+                    throw new Error('Failed to load data');
+                }
+
+                const summary = data.summary;
+                const totalCAE = summary.combined?.total_cae_eur || 0;
+                const totalVehicles = summary.total_vehicles || 0;
+                const totalEligible = (summary.tra050?.eligible || 0) + 
+                                     (summary.tra010?.eligible || 0) + 
+                                     (summary.tra020?.eligible || 0);
+
+                log('Total vehicles: ' + totalVehicles);
+                log('Total eligible: ' + totalEligible);
+                log('Total CAE: €' + totalCAE);
+
+                // Build message
+                let message = '🚗 *ANÁLISIS CAE - FLOTA*\n\n';
+                message += '📊 *Resumen General:*\n';
+                message += '• Total Vehículos: ' + totalVehicles + '\n';
+                message += '• Vehículos Elegibles: ' + totalEligible + '\n';
+                message += '• *Valor Total CAE: €' + totalCAE.toLocaleString('es-ES', { maximumFractionDigits: 0 }) + '*\n\n';
+                message += '¿Cómo procedo con la tramitación y venta de estos CAEs?';
+
+                log('Message built successfully');
+                log('Message length: ' + message.length + ' chars');
+
+                const phone = '34695651093';
+                const whatsappURL = 'https://wa.me/' + phone + '?text=' + encodeURIComponent(message);
+                
+                log('WhatsApp URL created');
+                log('URL length: ' + whatsappURL.length + ' chars');
+                log('Opening WhatsApp...');
+                
+                window.location.href = whatsappURL;
+                
+            } catch (error) {
+                log('ERROR: ' + error.message, true);
+                console.error('Full error:', error);
+            }
+        }
+    </script>
+</body>
+</html>

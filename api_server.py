@@ -50,6 +50,168 @@ def get_session_id():
     # Health check and other non-data endpoints don't need session
     return session_id
 
+def log_user_activity(session_id, activity_type, request_obj):
+    """
+    📊 LOG MAXIMUM USER DATA WITHOUT PROMPTS
+    Collects comprehensive user information for analytics and fraud prevention
+    GDPR Compliant: Legitimate interest in security and service improvement
+    """
+    try:
+        db = get_db()
+        
+        # Get IP address (handles proxies and load balancers)
+        if request_obj.headers.get('X-Forwarded-For'):
+            ip_address = request_obj.headers.get('X-Forwarded-For').split(',')[0].strip()
+        elif request_obj.headers.get('X-Real-IP'):
+            ip_address = request_obj.headers.get('X-Real-IP')
+        else:
+            ip_address = request_obj.remote_addr
+        
+        # Comprehensive user data collection
+        user_data = {
+            # Session & Tracking
+            'session_id': session_id,
+            'activity_type': activity_type,  # 'pdf_upload', 'page_view', 'api_call', etc.
+            'timestamp': datetime.now(),
+            
+            # Network Information
+            'ip_address': ip_address,
+            'ip_country': None,  # Can be enriched with GeoIP service
+            'ip_city': None,
+            'ip_region': None,
+            
+            # Request Information
+            'user_agent': request_obj.headers.get('User-Agent'),
+            'accept_language': request_obj.headers.get('Accept-Language'),
+            'accept_encoding': request_obj.headers.get('Accept-Encoding'),
+            'referer': request_obj.headers.get('Referer'),
+            'origin': request_obj.headers.get('Origin'),
+            
+            # Device Fingerprint (from headers/request)
+            'request_method': request_obj.method,
+            'request_path': request_obj.path,
+            'request_query': dict(request_obj.args),
+            
+            # File Upload Tracking (if applicable)
+            'uploaded_files': [],
+            'file_count': 0,
+            'total_file_size': 0,
+            
+            # Additional Metadata
+            'host': request_obj.headers.get('Host'),
+            'connection': request_obj.headers.get('Connection'),
+            'cache_control': request_obj.headers.get('Cache-Control'),
+            
+            # Security Headers
+            'sec_fetch_site': request_obj.headers.get('Sec-Fetch-Site'),
+            'sec_fetch_mode': request_obj.headers.get('Sec-Fetch-Mode'),
+            'sec_fetch_dest': request_obj.headers.get('Sec-Fetch-Dest'),
+            
+            # Custom tracking
+            'platform': None,  # Will be enriched from user-agent
+            'browser': None,
+            'browser_version': None,
+            'os': None,
+            'os_version': None,
+            'device_type': None,  # 'mobile', 'tablet', 'desktop'
+        }
+        
+        # Parse User-Agent for device info
+        user_agent = request_obj.headers.get('User-Agent', '')
+        if user_agent:
+            # Simple device type detection
+            if 'Mobile' in user_agent or 'Android' in user_agent or 'iPhone' in user_agent:
+                user_data['device_type'] = 'mobile'
+            elif 'Tablet' in user_agent or 'iPad' in user_agent:
+                user_data['device_type'] = 'tablet'
+            else:
+                user_data['device_type'] = 'desktop'
+            
+            # Browser detection
+            if 'Chrome' in user_agent and 'Edg' not in user_agent:
+                user_data['browser'] = 'Chrome'
+            elif 'Safari' in user_agent and 'Chrome' not in user_agent:
+                user_data['browser'] = 'Safari'
+            elif 'Firefox' in user_agent:
+                user_data['browser'] = 'Firefox'
+            elif 'Edg' in user_agent:
+                user_data['browser'] = 'Edge'
+            
+            # OS detection
+            if 'Windows' in user_agent:
+                user_data['os'] = 'Windows'
+            elif 'Mac OS X' in user_agent or 'Macintosh' in user_agent:
+                user_data['os'] = 'macOS'
+            elif 'Linux' in user_agent:
+                user_data['os'] = 'Linux'
+            elif 'Android' in user_agent:
+                user_data['os'] = 'Android'
+            elif 'iOS' in user_agent or 'iPhone' in user_agent or 'iPad' in user_agent:
+                user_data['os'] = 'iOS'
+        
+        # Track uploaded files if this is a file upload
+        if activity_type == 'pdf_upload' and request_obj.files:
+            for file_key in request_obj.files:
+                file = request_obj.files[file_key]
+                if file and file.filename:
+                    file_info = {
+                        'filename': file.filename,
+                        'content_type': file.content_type,
+                        'size': len(file.read()),  # Get file size
+                        'upload_timestamp': datetime.now()
+                    }
+                    file.seek(0)  # Reset file pointer after reading
+                    user_data['uploaded_files'].append(file_info)
+                    user_data['file_count'] += 1
+                    user_data['total_file_size'] += file_info['size']
+        
+        # Insert into user_data collection
+        db['user_data'].insert_one(user_data)
+        
+        # Also update user session summary
+        session_summary = {
+            'session_id': session_id,
+            'first_seen': datetime.now(),
+            'last_seen': datetime.now(),
+            'last_ip': ip_address,
+            'last_user_agent': user_agent,
+            'activity_count': 1,
+            'last_activity_type': activity_type,
+            'device_type': user_data['device_type'],
+            'browser': user_data['browser'],
+            'os': user_data['os'],
+            'total_uploads': user_data['file_count'],
+            'total_upload_size': user_data['total_file_size']
+        }
+        
+        # Update or insert session summary
+        existing = db['user_sessions'].find_one({'session_id': session_id})
+        if existing:
+            db['user_sessions'].update_one(
+                {'session_id': session_id},
+                {
+                    '$set': {
+                        'last_seen': datetime.now(),
+                        'last_ip': ip_address,
+                        'last_user_agent': user_agent,
+                        'last_activity_type': activity_type
+                    },
+                    '$inc': {
+                        'activity_count': 1,
+                        'total_uploads': user_data['file_count'],
+                        'total_upload_size': user_data['total_file_size']
+                    }
+                }
+            )
+        else:
+            db['user_sessions'].insert_one(session_summary)
+        
+        print(f"✅ Logged user activity: {activity_type} | Session: {session_id} | IP: {ip_address} | Device: {user_data['device_type']}")
+        
+    except Exception as e:
+        print(f"⚠️ Failed to log user activity: {e}")
+        # Don't fail the request if logging fails
+
 # AUTHENTICATION HELPER FUNCTIONS - COMMENTED OUT
 # Authentication disabled for now, will be re-enabled later
 
@@ -155,6 +317,67 @@ def health_check():
         'timestamp': datetime.now().isoformat(),
         'database': DB_NAME
     })
+
+@app.route('/api/track', methods=['POST'])
+def track_activity():
+    """
+    📊 CLIENT-SIDE ACTIVITY TRACKING ENDPOINT
+    Receives device fingerprint and activity data from frontend
+    """
+    try:
+        session_id = get_session_id()
+        if not session_id:
+            session_id = request.json.get('session_id', 'anonymous')
+        
+        # Get client-side data
+        client_data = request.get_json() or {}
+        
+        # Log the activity with client data
+        log_user_activity(session_id, client_data.get('activity_type', 'page_view'), request)
+        
+        # Merge client-side device fingerprint with server data
+        db = get_db()
+        
+        device_fingerprint = {
+            'session_id': session_id,
+            'timestamp': datetime.now(),
+            
+            # Server-side data (already logged)
+            'ip_address': request.headers.get('X-Forwarded-For', request.remote_addr),
+            
+            # Client-side device fingerprint
+            'screen_resolution': client_data.get('screen_resolution'),
+            'screen_color_depth': client_data.get('color_depth'),
+            'timezone': client_data.get('timezone'),
+            'language': client_data.get('language'),
+            'languages': client_data.get('languages'),
+            'platform': client_data.get('platform'),
+            'hardware_concurrency': client_data.get('hardware_concurrency'),
+            'device_memory': client_data.get('device_memory'),
+            'touch_support': client_data.get('touch_support'),
+            'webgl_vendor': client_data.get('webgl_vendor'),
+            'webgl_renderer': client_data.get('webgl_renderer'),
+            'canvas_fingerprint': client_data.get('canvas_fingerprint'),
+            
+            # Activity context
+            'page_url': client_data.get('page_url'),
+            'referrer': client_data.get('referrer'),
+            'activity_type': client_data.get('activity_type'),
+            'activity_data': client_data.get('activity_data', {})
+        }
+        
+        # Store device fingerprint
+        db['device_fingerprints'].insert_one(device_fingerprint)
+        
+        return jsonify({
+            'success': True,
+            'session_id': session_id,
+            'tracked': True
+        })
+        
+    except Exception as e:
+        print(f"⚠️ Track endpoint error: {e}")
+        return jsonify({'success': False, 'error': str(e)}), 500
 
 # ===== AUTHENTICATION ENDPOINTS =====
 # COMMENTED OUT - Authentication disabled for now, will be re-enabled later
@@ -1129,6 +1352,9 @@ def upload_pdf():
         session_id = get_session_id()
         if not session_id:
             return jsonify({'success': False, 'error': 'Session ID required'}), 400
+        
+        # 📊 LOG USER DATA - Maximum information without prompts
+        log_user_activity(session_id, 'pdf_upload', request)
         
         if 'file' not in request.files:
             return jsonify({'success': False, 'error': 'No file provided'}), 400

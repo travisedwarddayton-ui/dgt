@@ -31,6 +31,159 @@
         }
         
         console.log('✅ Global variables initialized:', { API_BASE, SESSION_ID });
+        
+        // 📊 COMPREHENSIVE USER TRACKING & DEVICE FINGERPRINTING
+        // Collects maximum device/browser data without user prompts
+        // GDPR Compliant: Legitimate interest in security and fraud prevention
+        
+        async function collectDeviceFingerprint() {
+            const fingerprint = {
+                // Session tracking
+                session_id: SESSION_ID,
+                timestamp: new Date().toISOString(),
+                
+                // Screen information
+                screen_resolution: `${screen.width}x${screen.height}`,
+                screen_avail: `${screen.availWidth}x${screen.availHeight}`,
+                color_depth: screen.colorDepth,
+                pixel_depth: screen.pixelDepth,
+                
+                // Timezone & Language
+                timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+                timezone_offset: new Date().getTimezoneOffset(),
+                language: navigator.language,
+                languages: navigator.languages,
+                
+                // Platform & Device
+                platform: navigator.platform,
+                user_agent: navigator.userAgent,
+                hardware_concurrency: navigator.hardwareConcurrency,
+                device_memory: navigator.deviceMemory,
+                max_touch_points: navigator.maxTouchPoints,
+                touch_support: 'ontouchstart' in window,
+                
+                // Browser capabilities
+                cookies_enabled: navigator.cookieEnabled,
+                do_not_track: navigator.doNotTrack,
+                online: navigator.onLine,
+                
+                // WebGL fingerprint
+                webgl_vendor: null,
+                webgl_renderer: null,
+                
+                // Canvas fingerprint
+                canvas_fingerprint: null,
+                
+                // Page context
+                page_url: window.location.href,
+                referrer: document.referrer,
+                
+                // Performance timing
+                load_time: null
+            };
+            
+            // Get WebGL info
+            try {
+                const canvas = document.createElement('canvas');
+                const gl = canvas.getContext('webgl') || canvas.getContext('experimental-webgl');
+                if (gl) {
+                    const debugInfo = gl.getExtension('WEBGL_debug_renderer_info');
+                    if (debugInfo) {
+                        fingerprint.webgl_vendor = gl.getParameter(debugInfo.UNMASKED_VENDOR_WEBGL);
+                        fingerprint.webgl_renderer = gl.getParameter(debugInfo.UNMASKED_RENDERER_WEBGL);
+                    }
+                }
+            } catch (e) {
+                console.warn('WebGL fingerprinting failed:', e);
+            }
+            
+            // Generate canvas fingerprint
+            try {
+                const canvas = document.createElement('canvas');
+                const ctx = canvas.getContext('2d');
+                ctx.textBaseline = 'top';
+                ctx.font = '14px Arial';
+                ctx.textBaseline = 'alphabetic';
+                ctx.fillStyle = '#f60';
+                ctx.fillRect(125, 1, 62, 20);
+                ctx.fillStyle = '#069';
+                ctx.fillText('CAE Calculator 🚗', 2, 15);
+                ctx.fillStyle = 'rgba(102, 204, 0, 0.7)';
+                ctx.fillText('Device Fingerprint', 4, 17);
+                fingerprint.canvas_fingerprint = canvas.toDataURL().substring(0, 100);
+            } catch (e) {
+                console.warn('Canvas fingerprinting failed:', e);
+            }
+            
+            // Get page load time
+            try {
+                if (window.performance && window.performance.timing) {
+                    const perfData = window.performance.timing;
+                    fingerprint.load_time = perfData.loadEventEnd - perfData.navigationStart;
+                }
+            } catch (e) {
+                console.warn('Performance timing failed:', e);
+            }
+            
+            return fingerprint;
+        }
+        
+        async function trackUserActivity(activityType, activityData = {}) {
+            try {
+                const fingerprint = await collectDeviceFingerprint();
+                fingerprint.activity_type = activityType;
+                fingerprint.activity_data = activityData;
+                
+                // Send to backend
+                const response = await fetch(`${API_BASE}/track`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-Session-ID': SESSION_ID
+                    },
+                    body: JSON.stringify(fingerprint)
+                });
+                
+                if (response.ok) {
+                    console.log(`✅ Tracked: ${activityType}`);
+                } else {
+                    console.warn(`⚠️ Tracking failed: ${activityType}`);
+                }
+            } catch (error) {
+                console.warn('Tracking error:', error);
+            }
+        }
+        
+        // Track page load immediately
+        window.addEventListener('load', () => {
+            trackUserActivity('page_load', {
+                page: 'calculator_main',
+                performance: window.performance.timing
+            });
+        });
+        
+        // Track page visibility changes
+        document.addEventListener('visibilitychange', () => {
+            if (document.hidden) {
+                trackUserActivity('page_hidden');
+            } else {
+                trackUserActivity('page_visible');
+            }
+        });
+        
+        // Track before page unload
+        window.addEventListener('beforeunload', () => {
+            // Use sendBeacon for reliable tracking on page exit
+            const fingerprint = {
+                session_id: SESSION_ID,
+                activity_type: 'page_exit',
+                timestamp: new Date().toISOString(),
+                time_on_page: Date.now() - performance.timing.navigationStart
+            };
+            navigator.sendBeacon(`${API_BASE}/track`, JSON.stringify(fingerprint));
+        });
+        
+        console.log('✅ Device fingerprinting initialized');
     </script>
     
     <!-- Analytics Charts Script - loaded after global variables are defined -->
@@ -1049,6 +1202,13 @@
             }
 
             try {
+                // 📊 Track PDF upload start
+                trackUserActivity('pdf_upload_start', {
+                    filename: file.name,
+                    filesize: file.size,
+                    filetype: file.type
+                });
+                
                 // Show processing message
                 const processingMsg = document.createElement('div');
                 processingMsg.className = 'processing-message';
@@ -1101,6 +1261,14 @@
                 updateFilesList();
                 nextButton.disabled = false;
 
+                // 📊 Track successful PDF processing
+                trackUserActivity('pdf_upload_success', {
+                    filename: file.name,
+                    filesize: file.size,
+                    vehicles_found: vehicles.length,
+                    processing_time: Date.now() - performance.now()
+                });
+
                 // Show success message
                 const successMsg = document.createElement('div');
                 successMsg.className = 'success-message';
@@ -1111,6 +1279,14 @@
 
             } catch (error) {
                 console.error('PDF processing error:', error);
+                
+                // 📊 Track PDF processing error
+                trackUserActivity('pdf_upload_error', {
+                    filename: file.name,
+                    error_message: error.message,
+                    error_type: error.name
+                });
+                
                 alert('Error al procesar el PDF.\n\n' + error.message + '\n\nPor favor, verifica que sea un archivo PDF válido.');
             }
         }

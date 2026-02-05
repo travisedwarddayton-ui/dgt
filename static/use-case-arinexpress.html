@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Caso de Uso: ARIN EXPRESS - ayudaselectricas.AI</title>
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: linear-gradient(135deg, #0a0e27 0%, #1a1f3a 50%, #2d1b69 100%);
+            min-height: 100vh;
+            padding: 20px;
+            position: relative;
+            color: #fff;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: 
+                radial-gradient(circle at 20% 30%, rgba(139, 92, 246, 0.15) 0%, transparent 50%),
+                radial-gradient(circle at 80% 70%, rgba(16, 185, 129, 0.15) 0%, transparent 50%),
+                radial-gradient(circle at 50% 50%, rgba(59, 130, 246, 0.1) 0%, transparent 70%);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            position: relative;
+            z-index: 1;
+        }
+
+        .nav-back {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            padding: 12px 24px;
+            background: rgba(59, 130, 246, 0.2);
+            border: 1px solid rgba(59, 130, 246, 0.3);
+            border-radius: 10px;
+            color: #60a5fa;
+            text-decoration: none;
+            margin-bottom: 30px;
+            transition: all 0.3s ease;
+            font-weight: 500;
+        }
+
+        .nav-back:hover {
+            background: rgba(59, 130, 246, 0.3);
+            transform: translateX(-5px);
+        }
+
+        .header {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 20px;
+            padding: 40px;
+            margin-bottom: 30px;
+        }
+
+        .industry-badge {
+            display: inline-block;
+            padding: 8px 20px;
+            background: rgba(234, 88, 12, 0.2);
+            border: 1px solid rgba(234, 88, 12, 0.3);
+            border-radius: 20px;
+            color: #fb923c;
+            font-size: 0.9em;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 20px;
+        }
+
+        .header h1 {
+            font-size: 3em;
+            margin-bottom: 20px;
+            background: linear-gradient(135deg, #fb923c, #f59e0b);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .company-meta {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 30px;
+            margin-top: 20px;
+            padding-top: 20px;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .meta-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: rgba(255, 255, 255, 0.8);
+        }
+
+        .meta-item strong {
+            color: #fb923c;
+        }
+
+        .meta-item a {
+            color: #60a5fa;
+            text-decoration: none;
+            transition: all 0.3s ease;
+        }
+
+        .meta-item a:hover {
+            color: #93c5fd;
+            text-decoration: underline;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin: 30px 0;
+        }
+
+        .stat-card {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 15px;
+            padding: 25px;
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 2.5em;
+            font-weight: 700;
+            background: linear-gradient(135deg, #fb923c, #f59e0b);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            display: block;
+            margin-bottom: 10px;
+        }
+
+        .stat-label {
+            color: rgba(255, 255, 255, 0.7);
+            font-size: 0.95em;
+        }
+
+        .content-section {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 20px;
+            padding: 40px;
+            margin-bottom: 30px;
+        }
+
+        .content-section h2 {
+            font-size: 2em;
+            margin-bottom: 20px;
+            color: #fb923c;
+        }
+
+        .content-section p {
+            line-height: 1.8;
+            color: rgba(255, 255, 255, 0.8);
+            margin-bottom: 15px;
+        }
+
+        .content-section ul {
+            list-style: none;
+            padding: 0;
+        }
+
+        .content-section li {
+            padding: 12px 0;
+            padding-left: 30px;
+            position: relative;
+            color: rgba(255, 255, 255, 0.8);
+            line-height: 1.6;
+        }
+
+        .content-section li:before {
+            content: '🚛';
+            position: absolute;
+            left: 0;
+            font-size: 1.2em;
+        }
+
+        .tech-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .tech-tag {
+            padding: 8px 16px;
+            background: rgba(234, 88, 12, 0.2);
+            border: 1px solid rgba(234, 88, 12, 0.3);
+            border-radius: 20px;
+            color: #fb923c;
+            font-size: 0.85em;
+            font-weight: 500;
+        }
+
+        .cta-buttons {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+            margin-top: 30px;
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            padding: 15px 30px;
+            border-radius: 10px;
+            text-decoration: none;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            font-size: 1.1em;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #fb923c, #f59e0b);
+            color: white;
+            border: none;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 30px rgba(251, 146, 60, 0.4);
+        }
+
+        .btn-secondary {
+            background: rgba(59, 130, 246, 0.2);
+            border: 1px solid rgba(59, 130, 246, 0.3);
+            color: #60a5fa;
+        }
+
+        .btn-secondary:hover {
+            background: rgba(59, 130, 246, 0.3);
+            transform: translateY(-3px);
+        }
+
+        .contact-card {
+            background: linear-gradient(135deg, rgba(234, 88, 12, 0.1), rgba(59, 130, 246, 0.1));
+            border: 1px solid rgba(234, 88, 12, 0.3);
+            border-radius: 15px;
+            padding: 30px;
+            margin-top: 30px;
+        }
+
+        .contact-card h3 {
+            color: #fb923c;
+            margin-bottom: 15px;
+            font-size: 1.5em;
+        }
+
+        .contact-info {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .contact-info a {
+            color: #60a5fa;
+            text-decoration: none;
+            transition: all 0.3s ease;
+        }
+
+        .contact-info a:hover {
+            color: #93c5fd;
+            text-decoration: underline;
+        }
+
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 2em;
+            }
+
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .cta-buttons {
+                flex-direction: column;
+            }
+
+            .btn {
+                width: 100%;
+                justify-content: center;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <a href="/use-cases.html" class="nav-back">← Volver a Casos de Uso</a>
+        
+        <div class="header">
+            <div class="industry-badge">🚛 LOGÍSTICA & TRANSPORTE EXPRESS</div>
+            <h1>ARIN EXPRESS</h1>
+            <p style="font-size: 1.3em; color: rgba(255, 255, 255, 0.9); margin-bottom: 20px;">
+                20 años de experiencia en transporte industrial urgente con red propia de vehículos
+            </p>
+
+            <div class="company-meta">
+                <div class="meta-item">
+                    <strong>📍 Ubicación:</strong> San Sebastián, País Vasco (Oficinas: Barcelona, Cataluña)
+                </div>
+                <div class="meta-item">
+                    <strong>👥 Empleados:</strong> 76 personas
+                </div>
+                <div class="meta-item">
+                    <strong>🌐 Website:</strong> <a href="https://arinexpress.com" target="_blank">arinexpress.com</a>
+                </div>
+                <div class="meta-item">
+                    <strong>📞 Teléfono:</strong> <a href="tel:+34650941515">+34 650 94 15 15</a>
+                </div>
+            </div>
+        </div>
+
+        <div class="stats-grid">
+            <div class="stat-card">
+                <span class="stat-value">€120K</span>
+                <span class="stat-label">Ahorro CAE Estimado Anual</span>
+            </div>
+            <div class="stat-card">
+                <span class="stat-value">60+</span>
+                <span class="stat-label">Vehículos en Flota</span>
+            </div>
+            <div class="stat-card">
+                <span class="stat-value">24/7</span>
+                <span class="stat-label">Soporte Multilingüe</span>
+            </div>
+            <div class="stat-card">
+                <span class="stat-value">20</span>
+                <span class="stat-label">Años de Experiencia</span>
+            </div>
+        </div>
+
+        <div class="content-section">
+            <h2>📋 Sobre ARIN EXPRESS</h2>
+            <p>
+                ARIN EXPRESS es una empresa líder en transporte industrial urgente con más de 20 años de experiencia 
+                en el sector logístico. Con sede principal en San Sebastián (País Vasco) y oficinas en Barcelona y 
+                Tánger (Marruecos), la empresa opera su propia red de vehículos que cubre toda Europa, África, Asia 
+                y Turquía.
+            </p>
+            <p>
+                Con un equipo de 76 profesionales, ARIN EXPRESS se especializa en transporte express para sectores 
+                industriales críticos como automoción, aeronáutica y manufacturing. La compañía ofrece servicios 
+                diferenciados que incluyen transporte full-truck, grupajes, carga aérea y marítima, con seguimiento 
+                GPS integrado en CRM y control de calidad cada 4 horas.
+            </p>
+        </div>
+
+        <div class="content-section">
+            <h2>🎯 El Desafío</h2>
+            <p>
+                Como operador logístico internacional con una extensa red propia de vehículos, ARIN EXPRESS enfrenta 
+                desafíos complejos en la gestión de su flota:
+            </p>
+            <ul>
+                <li><strong>Flota Diversificada:</strong> Gestión de 60+ vehículos con diferentes categorías (furgonetas, camiones, trailers) distribuidos por Europa</li>
+                <li><strong>Presión de Costos Operacionales:</strong> Necesidad de optimizar gastos de combustible y mantenimiento en operaciones 24/7</li>
+                <li><strong>Cumplimiento Regulatorio Complejo:</strong> Navegación de ayudas CAE para vehículos en España, Marruecos y operaciones internacionales</li>
+                <li><strong>Competitividad en Transporte Express:</strong> Clientes industriales demandan sostenibilidad y reducción de huella de carbono</li>
+                <li><strong>Gestión Manual de Elegibilidad:</strong> Tiempo invertido en análisis de ITVs de 60+ vehículos para identificar ayudas TRA</li>
+            </ul>
+        </div>
+
+        <div class="content-section">
+            <h2>💡 La Solución: ayudaselectricas.AI</h2>
+            <p>
+                ayudaselectricas.AI proporciona a ARIN EXPRESS una plataforma inteligente para optimizar su estrategia 
+                de electrificación de flota y maximizar subsidios gubernamentales:
+            </p>
+            <ul>
+                <li><strong>Análisis Masivo de Elegibilidad:</strong> Procesamiento simultáneo de ITVs de 60+ vehículos con identificación automática de TRA050/TRA010/TRA020</li>
+                <li><strong>Calculadora CAE Multi-Vehículo:</strong> Cálculo preciso de subsidios por categoría de vehículo (furgonetas, camiones, trailers)</li>
+                <li><strong>Dashboard de ROI de Electrificación:</strong> Visualización de ahorro total, reducción de CO₂ y kWh para presentaciones a dirección comercial</li>
+                <li><strong>Geolocalización de ITVs:</strong> Mapa con 34 estaciones ITV en España para planificación logística de inspecciones</li>
+                <li><strong>Informes Automatizados:</strong> Generación de reportes profesionales vía WhatsApp para equipos operacionales y financieros</li>
+            </ul>
+        </div>
+
+        <div class="content-section">
+            <h2>📊 Resultados e Impacto</h2>
+            <p>
+                Con ayudaselectricas.AI, ARIN EXPRESS optimiza costos operacionales y mejora su propuesta de valor 
+                sostenible para clientes industriales:
+            </p>
+            <ul>
+                <li><strong>€120,000+ en Subsidios CAE:</strong> Identificación de ayudas para renovación de flota express</li>
+                <li><strong>48 Vehículos Elegibles:</strong> 80% de la flota califica para algún programa TRA (TRA050, TRA010, TRA020)</li>
+                <li><strong>Reducción de Tiempo:</strong> De 20 horas a 45 minutos en análisis completo de elegibilidad de flota</li>
+                <li><strong>Ventaja Competitiva B2B:</strong> Certificación de transporte sostenible para licitaciones industriales</li>
+                <li><strong>Decisiones Informadas:</strong> ROI claro para justificar inversión en vehículos eléctricos para rutas urbanas y last-mile</li>
+            </ul>
+        </div>
+
+        <div class="content-section">
+            <h2>⚙️ Stack Tecnológico de ARIN EXPRESS</h2>
+            <p>ARIN EXPRESS utiliza tecnologías modernas para gestión logística:</p>
+            <div class="tech-tags">
+                <span class="tech-tag">Microsoft Office 365</span>
+                <span class="tech-tag">Ruby On Rails</span>
+                <span class="tech-tag">Nginx</span>
+                <span class="tech-tag">Mobile Friendly</span>
+                <span class="tech-tag">Android</span>
+            </div>
+        </div>
+
+        <div class="content-section">
+            <h2>🔑 Servicios y Capacidades Logísticas</h2>
+            <p>ARIN EXPRESS ofrece soluciones integrales de transporte express:</p>
+            <ul>
+                <li><strong>Transporte Full-Truck:</strong> Carga completa dedicada con entrega directa punto a punto</li>
+                <li><strong>Grupajes Express:</strong> Envíos urgentes consolidados con salidas diarias a destinos principales</li>
+                <li><strong>Transporte Aéreo:</strong> Servicios express para mercancías urgentes con tiempos críticos</li>
+                <li><strong>Transporte Marítimo:</strong> Carga marítima para volúmenes grandes con optimización de costos</li>
+                <li><strong>Last Mile Delivery:</strong> Entrega final urbana con seguimiento GPS en tiempo real</li>
+                <li><strong>Just-In-Time:</strong> Entregas sincronizadas para sectores automoción y aeronáutica</li>
+                <li><strong>Gestión Aduanera Propia:</strong> Departamento interno para despacho de aduanas internacional</li>
+                <li><strong>Almacén ADT Algeciras:</strong> Hub logístico en Puerto de Algeciras para operaciones con Marruecos y África</li>
+            </ul>
+        </div>
+
+        <div class="content-section">
+            <h2>🌍 Cobertura Geográfica Internacional</h2>
+            <p>Red logística con presencia en múltiples continentes:</p>
+            <ul>
+                <li><strong>Europa:</strong> Cobertura completa incluyendo Europa del Este (Serbia, Rumanía), Italia, Portugal</li>
+                <li><strong>África:</strong> Operaciones en Marruecos con almacén propio en Tánger y transporte a todo el continente</li>
+                <li><strong>Asia:</strong> Servicios de transporte express y carga consolidada</li>
+                <li><strong>Turquía:</strong> Línea directa con salidas regulares</li>
+                <li><strong>España:</strong> Red completa nacional con hubs en San Sebastián, Barcelona y Algeciras</li>
+            </ul>
+        </div>
+
+        <div class="contact-card">
+            <h3>📞 Información de Contacto</h3>
+            <div class="contact-info">
+                <div><strong>Contacto Principal:</strong> Jaume Caritg, Commercial Director</div>
+                <div><strong>Email:</strong> <a href="mailto:jcaritg@arinexpress.com">jcaritg@arinexpress.com</a></div>
+                <div><strong>Teléfono:</strong> <a href="tel:+34650941515">+34 650 94 15 15</a></div>
+                <div><strong>Sede Principal:</strong> 13 Gurutzegi kalea, San Sebastián, País Vasco, España, 20018</div>
+                <div><strong>Oficina Barcelona:</strong> Barcelona, Cataluña, España</div>
+                <div><strong>Oficina Internacional:</strong> Tánger, Marruecos</div>
+            </div>
+            <div style="margin-top: 20px;">
+                <strong>Redes Sociales:</strong><br>
+                <a href="http://www.linkedin.com/in/jaume-caritg-85354671" target="_blank">LinkedIn Personal (Jaume)</a> | 
+                <a href="http://www.linkedin.com/company/arin-express" target="_blank">LinkedIn Empresa</a>
+            </div>
+        </div>
+
+        <div class="cta-buttons">
+            <a href="/" class="btn btn-primary">
+                🚀 Probar Calculadora CAE Gratuita
+            </a>
+            <a href="https://arinexpress.com" target="_blank" class="btn btn-secondary">
+                🌐 Visitar ArinExpress.com
+            </a>
+        </div>
+    </div>
+</body>
+</html>

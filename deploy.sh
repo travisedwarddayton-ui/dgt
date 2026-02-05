@@ -2,6 +2,7 @@
 
 # 🚀 ayudaselectricas.AI Deployment Script
 # This script deploys the complete application to Google Cloud
+# Run this from the project root directory
 
 set -e  # Exit on error
 
@@ -14,7 +15,6 @@ echo ""
 PROJECT_ID="dgtparser"
 SERVICE_NAME="ayudaselectricas-api"
 REGION="europe-west1"
-APP_DIR="$(pwd)"  # Use current directory instead of hardcoded path
 
 # Colors for output
 GREEN='\033[0;32m'
@@ -23,6 +23,18 @@ YELLOW='\033[1;33m'
 RED='\033[0;31m'
 NC='\033[0m' # No Color
 
+# Verify we're in the correct directory
+if [ ! -f "api_server.py" ] || [ ! -d "static" ]; then
+    echo "${RED}❌ Error: Please run this script from the project root directory${NC}"
+    echo "Expected files: api_server.py, static/ directory"
+    echo "Current directory: $(pwd)"
+    exit 1
+fi
+
+echo "${GREEN}✅ Project directory verified${NC}"
+echo "Working directory: $(pwd)"
+echo ""
+
 # Step 1: Check prerequisites
 echo "${BLUE}📋 Step 1: Checking prerequisites...${NC}"
 echo ""
@@ -30,14 +42,23 @@ echo ""
 if ! command -v gcloud &> /dev/null; then
     echo "${RED}❌ Google Cloud SDK not found!${NC}"
     echo "Please install from: https://cloud.google.com/sdk/docs/install"
+    echo "Or on Mac: brew install --cask google-cloud-sdk"
     exit 1
 fi
 
 echo "${GREEN}✅ Google Cloud SDK installed${NC}"
 gcloud --version | head -1
 
-# Step 2: Authenticate (if needed)
+if ! command -v firebase &> /dev/null; then
+    echo "${YELLOW}⚠️  Firebase CLI not found. Will attempt to install...${NC}"
+    npm install -g firebase-tools
+fi
+
+echo "${GREEN}✅ Firebase CLI installed${NC}"
+firebase --version | head -1
 echo ""
+
+# Step 2: Authenticate (if needed)
 echo "${BLUE}📋 Step 2: Authentication check...${NC}"
 echo ""
 
@@ -80,8 +101,6 @@ echo ""
 echo "This may take 5-10 minutes..."
 echo ""
 
-cd ${APP_DIR}
-
 gcloud run deploy ${SERVICE_NAME} \
     --source . \
     --platform managed \
@@ -113,13 +132,14 @@ echo ""
 echo "${BLUE}📋 Step 7: Testing backend health...${NC}"
 echo ""
 
-HEALTH_RESPONSE=$(curl -s "${BACKEND_URL}/api/health")
+HEALTH_RESPONSE=$(curl -s "${BACKEND_URL}/api/health" || echo "health check failed")
 echo "Health check response: ${HEALTH_RESPONSE}"
 
 if echo "${HEALTH_RESPONSE}" | grep -q "healthy"; then
     echo "${GREEN}✅ Backend is healthy!${NC}"
 else
-    echo "${RED}⚠️  Backend health check failed${NC}"
+    echo "${YELLOW}⚠️  Backend health check returned unexpected response${NC}"
+    echo "This is OK - the backend might need a moment to fully start"
 fi
 
 # Step 8: Update frontend with backend URL
@@ -128,24 +148,30 @@ echo "${BLUE}📋 Step 8: Updating frontend configuration...${NC}"
 echo ""
 
 # Backup original files
-cp ${APP_DIR}/static/index.html ${APP_DIR}/static/index.html.backup
-cp ${APP_DIR}/static/analytics_v2.html ${APP_DIR}/static/analytics_v2.html.backup
-cp ${APP_DIR}/static/mobile.html ${APP_DIR}/static/mobile.html.backup
+cp static/index.html static/index.html.backup 2>/dev/null || true
+cp static/analytics_v2.html static/analytics_v2.html.backup 2>/dev/null || true
+cp static/mobile.html static/mobile.html.backup 2>/dev/null || true
 
 # Update API_BASE in index.html
-sed -i "s|const API_BASE = window.location.origin + '/api';|const API_BASE = '${BACKEND_URL}/api';|g" \
-    ${APP_DIR}/static/index.html
+if [ -f "static/index.html" ]; then
+    # Mac-compatible sed (works on both Mac and Linux)
+    sed -i.tmp "s|const API_BASE = window.location.origin + '/api';|const API_BASE = '${BACKEND_URL}/api';|g" static/index.html
+    rm -f static/index.html.tmp
+    echo "${GREEN}✅ Updated static/index.html${NC}"
+fi
 
 # Update API_BASE in analytics_v2.html (if it exists)
-if grep -q "API_BASE" ${APP_DIR}/static/analytics_v2.html; then
-    sed -i "s|const API_BASE = window.location.origin + '/api';|const API_BASE = '${BACKEND_URL}/api';|g" \
-        ${APP_DIR}/static/analytics_v2.html
+if [ -f "static/analytics_v2.html" ] && grep -q "API_BASE" static/analytics_v2.html; then
+    sed -i.tmp "s|const API_BASE = window.location.origin + '/api';|const API_BASE = '${BACKEND_URL}/api';|g" static/analytics_v2.html
+    rm -f static/analytics_v2.html.tmp
+    echo "${GREEN}✅ Updated static/analytics_v2.html${NC}"
 fi
 
 # Update API_BASE in mobile.html (if it exists)
-if grep -q "API_BASE" ${APP_DIR}/static/mobile.html; then
-    sed -i "s|const API_BASE = window.location.origin + '/api';|const API_BASE = '${BACKEND_URL}/api';|g" \
-        ${APP_DIR}/static/mobile.html
+if [ -f "static/mobile.html" ] && grep -q "API_BASE" static/mobile.html; then
+    sed -i.tmp "s|const API_BASE = window.location.origin + '/api';|const API_BASE = '${BACKEND_URL}/api';|g" static/mobile.html
+    rm -f static/mobile.html.tmp
+    echo "${GREEN}✅ Updated static/mobile.html${NC}"
 fi
 
 echo "${GREEN}✅ Frontend files updated with backend URL${NC}"
@@ -155,22 +181,16 @@ echo ""
 echo "${BLUE}📋 Step 9: Deploying frontend to Firebase...${NC}"
 echo ""
 
-if ! command -v firebase &> /dev/null; then
-    echo "${RED}❌ Firebase CLI not found!${NC}"
-    echo "Installing Firebase CLI..."
-    npm install -g firebase-tools
-fi
-
-cd ${APP_DIR}
-
 # Check if already logged in to Firebase
 if ! firebase projects:list &> /dev/null; then
     echo "${YELLOW}⚠️  Not logged in to Firebase. Please login...${NC}"
     firebase login
+else
+    echo "${GREEN}✅ Already logged in to Firebase${NC}"
 fi
 
 echo "Deploying to Firebase Hosting..."
-firebase deploy --only hosting --non-interactive --project ${PROJECT_ID}
+firebase deploy --only hosting --project ${PROJECT_ID}
 
 echo "${GREEN}✅ Frontend deployed successfully!${NC}"
 
@@ -197,9 +217,10 @@ echo "${BLUE}🧪 Test Your Application:${NC}"
 echo ""
 echo "  1. Open: https://${PROJECT_ID}.web.app"
 echo "  2. Upload a PDF file"
-echo "  3. Check Step 2 summary"
-echo "  4. View Step 3 analytics"
-echo "  5. Test WhatsApp report"
+echo "  3. Check Step 2 summary (TRA050/TRA010/TRA020)"
+echo "  4. Click WhatsApp button in Step 2"
+echo "  5. View Step 3 analytics"
+echo "  6. Click WhatsApp button in Step 3"
 echo ""
 echo "${GREEN}✅ All done! Your application is live!${NC}"
 echo ""

@@ -1,0 +1,29 @@
+# Python files
+*.py
+*.pyc
+__pycache__/
+*.log
+
+# Environment
+.env
+.env.local
+
+# Git
+.git/
+.gitignore
+
+# Documentation
+*.md
+!README.md
+
+# Backend specific
+mongodb_setup.py
+query_database.py
+embeddings.py
+auth.py
+api_server.py
+validate_tra_processing.py
+
+# Logs
+*.log
+nohup.out

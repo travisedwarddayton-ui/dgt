@@ -126,6 +126,9 @@
                     dashboardBtn.style.cursor = 'pointer';
                 }
                 
+                // Unlock analytics charts for authenticated users
+                updateChartLockState();
+                
                 // Track authenticated session
                 await trackUserActivity('page_load_authenticated', {
                     user_id: user.uid,
@@ -157,12 +160,86 @@
                     dashboardBtn.style.cursor = 'not-allowed';
                 }
                 
+                // Lock analytics charts for anonymous users
+                lockAnalyticsCharts();
+                
                 // Track anonymous session
                 await trackUserActivity('page_load_anonymous', {
                     session_id: SESSION_ID
                 });
             }
+            
+            // Update chart lock state based on subscription
+            updateChartLockState();
         });
+        
+        // ===== SUBSCRIPTION MANAGEMENT =====
+        
+        // Check if user has active subscription
+        function hasActiveSubscription() {
+            // For now, all authenticated users get access
+            // In the future, check subscription status from backend
+            return currentUser !== null;
+        }
+        
+        // Update chart lock state based on subscription
+        function updateChartLockState() {
+            const charts = [
+                'chartDistribucionTRA',
+                'chartElegibilidadGlobal', 
+                'chartTopVehiculos',
+                'chartCategorias'
+            ];
+            
+            const isSubscribed = hasActiveSubscription();
+            
+            charts.forEach(chartId => {
+                const chartCard = document.getElementById(chartId);
+                if (chartCard) {
+                    if (isSubscribed) {
+                        chartCard.classList.remove('locked');
+                    } else {
+                        chartCard.classList.add('locked');
+                    }
+                }
+            });
+            
+            console.log(`📊 Charts ${isSubscribed ? 'unlocked' : 'locked'} - Subscription: ${isSubscribed}`);
+        }
+        
+        // Lock all analytics charts (for anonymous users)
+        function lockAnalyticsCharts() {
+            const charts = [
+                'chartDistribucionTRA',
+                'chartElegibilidadGlobal',
+                'chartTopVehiculos', 
+                'chartCategorias'
+            ];
+            
+            charts.forEach(chartId => {
+                const chartCard = document.getElementById(chartId);
+                if (chartCard) {
+                    chartCard.classList.add('locked');
+                }
+            });
+        }
+        
+        // Show subscription prompt
+        function showSubscriptionPrompt() {
+            if (!currentUser) {
+                showToast('⚠️ Debes iniciar sesión primero para suscribirte', 'error');
+                return;
+            }
+            
+            // Track subscription prompt view
+            trackUserActivity('subscription_prompt_viewed', {
+                user_id: currentUser.uid,
+                email: currentUser.email,
+                source: 'locked_chart'
+            });
+            
+            showToast('🚧 Sistema de suscripciones en construcción. Por ahora, todos los usuarios autenticados tienen acceso completo.', 'info');
+        }
         
         // API Base URL - Use localhost for development
         const API_BASE = window.location.origin + '/api';
@@ -960,6 +1037,78 @@
             padding: 25px;
             border-radius: 12px;
             box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+            position: relative;
+        }
+
+        .chart-card.locked {
+            filter: grayscale(100%) opacity(0.4);
+            pointer-events: none;
+        }
+
+        .chart-card .premium-overlay {
+            display: none;
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(5px);
+            z-index: 10;
+            border-radius: 12px;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+            text-align: center;
+            padding: 30px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .chart-card.locked .premium-overlay {
+            display: flex;
+        }
+
+        .chart-card .premium-overlay:hover {
+            background: rgba(255, 255, 255, 0.98);
+        }
+
+        .premium-overlay .lock-icon {
+            font-size: 48px;
+            margin-bottom: 15px;
+            color: #8b5cf6;
+        }
+
+        .premium-overlay .premium-title {
+            font-size: 20px;
+            font-weight: 700;
+            color: #1f2937;
+            margin-bottom: 10px;
+        }
+
+        .premium-overlay .premium-subtitle {
+            font-size: 14px;
+            color: #6b7280;
+            margin-bottom: 20px;
+            line-height: 1.6;
+        }
+
+        .premium-overlay .unlock-btn {
+            background: linear-gradient(135deg, #8b5cf6 0%, #6366f1 100%);
+            color: white;
+            padding: 12px 30px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(139, 92, 246, 0.3);
+        }
+
+        .premium-overlay .unlock-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(139, 92, 246, 0.4);
         }
 
         .chart-title {
@@ -1448,28 +1597,52 @@
 
             <!-- Charts Grid -->
             <div class="chart-grid">
-                <div class="chart-card">
+                <div class="chart-card" id="chartDistribucionTRA">
+                    <div class="premium-overlay" onclick="showSubscriptionPrompt()">
+                        <div class="lock-icon">🔒</div>
+                        <div class="premium-title">Contenido Premium</div>
+                        <div class="premium-subtitle">Suscríbete para desbloquear análisis avanzados y insights detallados</div>
+                        <button class="unlock-btn">Desbloquear Ahora</button>
+                    </div>
                     <h3 class="chart-title">📊 Distribución TRA</h3>
                     <div class="chart-container">
                         <canvas id="traDonutChart"></canvas>
                     </div>
                 </div>
                 
-                <div class="chart-card">
+                <div class="chart-card" id="chartElegibilidadGlobal">
+                    <div class="premium-overlay" onclick="showSubscriptionPrompt()">
+                        <div class="lock-icon">🔒</div>
+                        <div class="premium-title">Contenido Premium</div>
+                        <div class="premium-subtitle">Suscríbete para desbloquear análisis avanzados y insights detallados</div>
+                        <button class="unlock-btn">Desbloquear Ahora</button>
+                    </div>
                     <h3 class="chart-title">🎯 Elegibilidad Global</h3>
                     <div class="chart-container">
                         <canvas id="eligibilityGaugeChart"></canvas>
                     </div>
                 </div>
                 
-                <div class="chart-card">
+                <div class="chart-card" id="chartTopVehiculos">
+                    <div class="premium-overlay" onclick="showSubscriptionPrompt()">
+                        <div class="lock-icon">🔒</div>
+                        <div class="premium-title">Contenido Premium</div>
+                        <div class="premium-subtitle">Suscríbete para desbloquear análisis avanzados y insights detallados</div>
+                        <button class="unlock-btn">Desbloquear Ahora</button>
+                    </div>
                     <h3 class="chart-title">🏆 Top 10 Vehículos por CAE</h3>
                     <div class="chart-container">
                         <canvas id="topVehiclesChart"></canvas>
                     </div>
                 </div>
                 
-                <div class="chart-card">
+                <div class="chart-card" id="chartCategorias">
+                    <div class="premium-overlay" onclick="showSubscriptionPrompt()">
+                        <div class="lock-icon">🔒</div>
+                        <div class="premium-title">Contenido Premium</div>
+                        <div class="premium-subtitle">Suscríbete para desbloquear análisis avanzados y insights detallados</div>
+                        <button class="unlock-btn">Desbloquear Ahora</button>
+                    </div>
                     <h3 class="chart-title">📈 Categorías de Vehículos</h3>
                     <div class="chart-container">
                         <canvas id="categoriesBarChart"></canvas>

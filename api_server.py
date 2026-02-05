@@ -1110,7 +1110,9 @@ def upload_pdf():
         # Import processing functions
         from mongodb_setup import (
             extract_vehicle_data_from_pdf,
-            calculate_tra050_eligibility
+            calculate_tra050_eligibility,
+            calculate_tra010_eligibility,
+            calculate_tra020_eligibility
         )
         
         # Process PDF
@@ -1127,7 +1129,13 @@ def upload_pdf():
         vehicle_data['upload_date'] = datetime.now()
         
         # Calculate TRA050 eligibility
-        eligibility = calculate_tra050_eligibility(vehicle_data)
+        eligibility_tra050 = calculate_tra050_eligibility(vehicle_data)
+        
+        # Calculate TRA010 eligibility (Tire Replacement)
+        eligibility_tra010 = calculate_tra010_eligibility(vehicle_data)
+        
+        # Calculate TRA020 eligibility (Telematics System)
+        eligibility_tra020 = calculate_tra020_eligibility(vehicle_data)
         
         # Save to database
         db = get_db()
@@ -1139,18 +1147,48 @@ def upload_pdf():
             upsert=True
         )
         
-        # Insert/update analysis (with session_id)
-        analysis_record = {
+        # Insert/update TRA050 analysis (with session_id)
+        analysis_record_tra050 = {
             'matricula': vehicle_data['matricula'],
             'session_id': session_id,
             'vehicle_ref': vehicle_data,
             'analysis_date': datetime.now(),
-            **eligibility
+            **eligibility_tra050
         }
         
         db['tra050_analysis'].replace_one(
             {'matricula': vehicle_data['matricula'], 'session_id': session_id},
-            analysis_record,
+            analysis_record_tra050,
+            upsert=True
+        )
+        
+        # Insert/update TRA010 analysis (with session_id)
+        analysis_record_tra010 = {
+            'matricula': vehicle_data['matricula'],
+            'session_id': session_id,
+            'vehicle_ref': vehicle_data,
+            'analysis_date': datetime.now(),
+            **eligibility_tra010
+        }
+        
+        db['tra010_analysis'].replace_one(
+            {'matricula': vehicle_data['matricula'], 'session_id': session_id},
+            analysis_record_tra010,
+            upsert=True
+        )
+        
+        # Insert/update TRA020 analysis (with session_id)
+        analysis_record_tra020 = {
+            'matricula': vehicle_data['matricula'],
+            'session_id': session_id,
+            'vehicle_ref': vehicle_data,
+            'analysis_date': datetime.now(),
+            **eligibility_tra020
+        }
+        
+        db['tra020_analysis'].replace_one(
+            {'matricula': vehicle_data['matricula'], 'session_id': session_id},
+            analysis_record_tra020,
             upsert=True
         )
         
@@ -1160,7 +1198,8 @@ def upload_pdf():
         # Return results
         return jsonify({
             'success': True,
-            'message': 'PDF processed successfully',
+            'message': 'PDF processed successfully - All TRA measures evaluated',
+            'vehicles_added': 1,
             'vehicle': {
                 'matricula': vehicle_data['matricula'],
                 'marca': vehicle_data.get('marca'),
@@ -1171,13 +1210,27 @@ def upload_pdf():
                 'fecha_matriculacion': vehicle_data.get('fecha_matriculacion'),
                 'bastidor': vehicle_data.get('bastidor'),
                 'km_anuales_promedio': vehicle_data.get('km_anuales_promedio'),
-                'itv_history': vehicle_data.get('itv_history', []),
-                'eligible': eligibility['eligible'],
-                'reasons': eligibility['reasons'],
-                'estimated_cae_value_eur': eligibility['estimated_cae_value_eur'],
-                'estimated_kwh_savings': eligibility['estimated_kwh_savings'],
-                'baseline_energy_consumption_kwh': eligibility.get('baseline_energy_consumption_kwh'),
-                'replacement_energy_consumption_kwh': eligibility.get('replacement_energy_consumption_kwh')
+                'itv_history': vehicle_data.get('itv_history', [])
+            },
+            'tra_analysis': {
+                'tra050': {
+                    'eligible': eligibility_tra050['eligible'],
+                    'reasons': eligibility_tra050['reasons'],
+                    'estimated_cae_value_eur': eligibility_tra050['estimated_cae_value_eur'],
+                    'estimated_kwh_savings': eligibility_tra050['estimated_kwh_savings']
+                },
+                'tra010': {
+                    'eligible': eligibility_tra010['eligible'],
+                    'reasons': eligibility_tra010['reasons'],
+                    'estimated_cae_value_eur': eligibility_tra010['estimated_cae_value_eur'],
+                    'estimated_kwh_savings': eligibility_tra010['estimated_kwh_savings']
+                },
+                'tra020': {
+                    'eligible': eligibility_tra020['eligible'],
+                    'reasons': eligibility_tra020['reasons'],
+                    'estimated_cae_value_eur': eligibility_tra020['estimated_cae_value_eur'],
+                    'estimated_kwh_savings': eligibility_tra020['estimated_kwh_savings']
+                }
             }
         })
         

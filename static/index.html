@@ -1880,17 +1880,10 @@
                 email: currentUser.email
             });
             
-            // For now, create a simple dashboard page
-            // In the future, this could navigate to a separate dashboard.html page
-            showToast('🚧 Dashboard en construcción. Esta función estará disponible pronto.', 'info');
+            console.log('📊 Navigating to Dashboard for user:', currentUser.email);
             
-            console.log('📊 Dashboard access for user:', currentUser.email);
-            
-            // TODO: Implement full dashboard page with:
-            // - Upload history
-            // - Usage statistics
-            // - Account management
-            // - Saved analyses
+            // Navigate to dashboard page
+            window.location.href = '/dashboard.html';
         }
 
         // File Upload Handling

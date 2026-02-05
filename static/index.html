@@ -1119,6 +1119,8 @@
         /* Allow overlay and button to be clickable even when chart is locked */
         .chart-card.locked .premium-overlay {
             pointer-events: auto;
+            filter: none !important;
+            opacity: 1 !important;
         }
         
         .chart-card.locked .premium-overlay .unlock-btn {
@@ -1145,12 +1147,6 @@
             padding: 30px;
             cursor: pointer;
             transition: all 0.3s ease;
-        }
-
-        .chart-card.locked .premium-overlay {
-            display: flex;
-            filter: none !important;
-            opacity: 1 !important;
         }
 
         .chart-card .premium-overlay:hover {

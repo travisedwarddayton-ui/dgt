@@ -710,8 +710,29 @@
         document.addEventListener('DOMContentLoaded', function() {
             console.log('📊 Dashboard initializing...');
             
+            // Show loading state initially
+            document.getElementById('loadingContainer').style.display = 'flex';
+            document.getElementById('errorContainer').style.display = 'none';
+            document.getElementById('dashboardContent').style.display = 'none';
+            
+            // Check authentication with timeout
+            let authTimeout = setTimeout(() => {
+                console.warn('⚠️ Firebase auth taking too long, checking localStorage...');
+                // Check if there's a session ID in localStorage as fallback
+                const storedSessionId = localStorage.getItem('cae_session_id');
+                if (storedSessionId && storedSessionId.length > 10) {
+                    console.log('📝 Found stored session, attempting to load dashboard...');
+                    SESSION_ID = storedSessionId;
+                    loadDashboardData();
+                } else {
+                    console.log('❌ No stored session - redirecting to home');
+                    showError('Debes iniciar sesión para acceder al dashboard', true);
+                }
+            }, 5000); // Give Firebase 5 seconds to initialize
+            
             // Check authentication
             auth.onAuthStateChanged(async (user) => {
+                clearTimeout(authTimeout); // Cancel timeout if auth state resolves
                 currentUser = user;
                 
                 if (user) {
@@ -726,8 +747,18 @@
                     // Load dashboard data
                     await loadDashboardData();
                 } else {
-                    console.log('❌ User not authenticated - redirecting to home');
-                    showError('Debes iniciar sesión para acceder al dashboard', true);
+                    console.log('❌ User not authenticated - checking localStorage fallback');
+                    // Try localStorage fallback before showing error
+                    const storedSessionId = localStorage.getItem('cae_session_id');
+                    if (storedSessionId && storedSessionId.length > 10) {
+                        console.log('📝 Using stored session ID:', storedSessionId.substring(0, 10) + '...');
+                        SESSION_ID = storedSessionId;
+                        // Try to load dashboard anyway
+                        await loadDashboardData();
+                    } else {
+                        console.log('❌ No valid session found - redirecting to home');
+                        showError('Debes iniciar sesión para acceder al dashboard', true);
+                    }
                 }
             });
         });
@@ -1094,9 +1125,11 @@
             document.getElementById('errorMessage').textContent = message;
 
             if (redirect) {
+                // Give user more time to see the message (5 seconds instead of 3)
+                console.log('⏱️ Redirecting to home in 5 seconds...');
                 setTimeout(() => {
-                    window.location.href = '/index.html';
-                }, 3000);
+                    window.location.href = '/';
+                }, 5000);
             }
         }
 

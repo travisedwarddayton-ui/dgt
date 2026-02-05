@@ -145,8 +145,8 @@
                     dashboardBtn.style.cursor = 'pointer';
                 }
                 
-                // Unlock analytics charts for authenticated users
-                updateChartLockState();
+                // Check subscription and update chart locks
+                await updateChartLockState();
                 
                 // Track authenticated session
                 await trackUserActivity('page_load_authenticated', {
@@ -179,29 +179,30 @@
                     dashboardBtn.style.cursor = 'not-allowed';
                 }
                 
-                // Lock analytics charts for anonymous users
-                lockAnalyticsCharts();
+                // Charts stay locked for anonymous users (free tier)
+                // No need to call lockAnalyticsCharts() - they're locked by default
                 
                 // Track anonymous session
                 await trackUserActivity('page_load_anonymous', {
                     session_id: SESSION_ID
                 });
             }
-            
-            // Update chart lock state based on subscription
-            updateChartLockState();
         });
         
         // ===== SUBSCRIPTION MANAGEMENT =====
         
         // Check if user has active subscription
         async function hasActiveSubscription() {
-            // Anonymous users never have subscriptions
+            // For now, only check subscription if user is authenticated
+            // Free tier: Everyone can use the app, charts are locked
+            // Premium tier: Only users with active subscriptions see unlocked charts
+            
             if (!currentUser) {
+                // Anonymous users: charts locked, app fully functional
                 return false;
             }
             
-            // Check subscription status from backend
+            // Authenticated users: check subscription status from backend
             try {
                 const response = await fetch(
                     `${API_BASE}/subscription/status?user_id=${currentUser.uid}`,
@@ -215,16 +216,16 @@
                 const data = await response.json();
                 
                 if (data.success && data.is_active) {
-                    console.log('✅ User has active subscription:', data.plan);
+                    console.log('✅ User has active subscription - unlocking charts');
                     return true;
                 }
                 
-                console.log('ℹ️ User does not have active subscription');
+                console.log('ℹ️ Free tier user - charts locked');
                 return false;
                 
             } catch (error) {
                 console.error('❌ Error checking subscription:', error);
-                // On error, default to no subscription (locked state)
+                // On error, default to locked charts (safe fallback)
                 return false;
             }
         }
@@ -2141,20 +2142,23 @@
 
         // Load Analytics Data
         async function loadAnalyticsData() {
-            // CRITICAL: Check subscription status and update chart locks
+            // Always load the actual analytics data (don't block functionality)
+            if (typeof loadAnalyticsV2 === 'function') {
+                loadAnalyticsV2();
+            }
+            
+            // Then check subscription status and update chart visual locks
+            // Charts will be visually locked but data still loads
             const isSubscribed = await hasActiveSubscription();
             
             if (!isSubscribed) {
-                // Lock charts for non-subscribed users
+                // Lock charts visually for free tier users
                 lockAnalyticsCharts();
+                console.log('📊 Analytics loaded - Charts locked (free tier)');
             } else {
                 // Unlock charts for subscribed users
                 updateChartLockState();
-            }
-            
-            // Load the actual analytics data
-            if (typeof loadAnalyticsV2 === 'function') {
-                loadAnalyticsV2();
+                console.log('📊 Analytics loaded - Charts unlocked (premium tier)');
             }
         }
 

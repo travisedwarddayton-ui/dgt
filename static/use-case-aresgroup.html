@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Caso de Uso: ARES GROUP - ayudaselectricas.AI</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+            color: #e2e8f0;
+            line-height: 1.6;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        /* Header Section */
+        .header {
+            text-align: center;
+            margin-bottom: 40px;
+            padding: 40px 20px;
+            background: linear-gradient(135deg, rgba(16, 185, 129, 0.2), rgba(5, 150, 105, 0.1));
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            border: 1px solid rgba(16, 185, 129, 0.3);
+        }
+
+        .header h1 {
+            font-size: 3rem;
+            background: linear-gradient(135deg, #10b981, #059669);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 10px;
+        }
+
+        .industry-badge {
+            display: inline-block;
+            padding: 8px 20px;
+            background: rgba(16, 185, 129, 0.2);
+            border-radius: 20px;
+            font-size: 0.9rem;
+            color: #6ee7b7;
+            margin-top: 10px;
+        }
+
+        /* Stats Grid */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 40px;
+        }
+
+        .stat-card {
+            background: rgba(15, 23, 42, 0.6);
+            backdrop-filter: blur(10px);
+            padding: 30px;
+            border-radius: 15px;
+            border: 1px solid rgba(16, 185, 129, 0.3);
+            text-align: center;
+            transition: all 0.3s ease;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-5px);
+            border-color: #10b981;
+            box-shadow: 0 10px 30px rgba(16, 185, 129, 0.3);
+        }
+
+        .stat-value {
+            font-size: 2.5rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, #10b981, #059669);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 10px;
+        }
+
+        .stat-label {
+            color: #94a3b8;
+            font-size: 0.95rem;
+        }
+
+        /* Content Sections */
+        .section {
+            background: rgba(15, 23, 42, 0.6);
+            backdrop-filter: blur(10px);
+            padding: 40px;
+            border-radius: 15px;
+            border: 1px solid rgba(16, 185, 129, 0.2);
+            margin-bottom: 30px;
+        }
+
+        .section h2 {
+            color: #10b981;
+            font-size: 1.8rem;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .section h3 {
+            color: #6ee7b7;
+            font-size: 1.3rem;
+            margin-top: 25px;
+            margin-bottom: 15px;
+        }
+
+        .section ul {
+            list-style: none;
+            padding-left: 0;
+        }
+
+        .section ul li {
+            padding: 10px 0;
+            padding-left: 30px;
+            position: relative;
+            color: #cbd5e1;
+        }
+
+        .section ul li:before {
+            content: "✓";
+            position: absolute;
+            left: 0;
+            color: #10b981;
+            font-weight: bold;
+            font-size: 1.2rem;
+        }
+
+        /* Technologies Section */
+        .tech-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .tech-tag {
+            padding: 8px 16px;
+            background: rgba(16, 185, 129, 0.1);
+            border: 1px solid rgba(16, 185, 129, 0.3);
+            border-radius: 20px;
+            font-size: 0.85rem;
+            color: #6ee7b7;
+            transition: all 0.3s ease;
+        }
+
+        .tech-tag:hover {
+            background: rgba(16, 185, 129, 0.2);
+            border-color: #10b981;
+        }
+
+        /* Contact Section */
+        .contact-card {
+            background: linear-gradient(135deg, rgba(16, 185, 129, 0.1), rgba(5, 150, 105, 0.05));
+            padding: 30px;
+            border-radius: 15px;
+            border: 1px solid rgba(16, 185, 129, 0.3);
+            margin-top: 20px;
+        }
+
+        .contact-info {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-top: 20px;
+        }
+
+        .contact-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: #cbd5e1;
+        }
+
+        .contact-item i {
+            color: #10b981;
+            font-size: 1.2rem;
+        }
+
+        .contact-item a {
+            color: #10b981;
+            text-decoration: none;
+            transition: color 0.3s ease;
+        }
+
+        .contact-item a:hover {
+            color: #6ee7b7;
+        }
+
+        /* CTA Buttons */
+        .cta-container {
+            display: flex;
+            gap: 20px;
+            margin-top: 30px;
+            flex-wrap: wrap;
+        }
+
+        .cta-button {
+            padding: 15px 30px;
+            background: linear-gradient(135deg, #10b981, #059669);
+            color: white;
+            text-decoration: none;
+            border-radius: 10px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .cta-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 30px rgba(16, 185, 129, 0.4);
+        }
+
+        .cta-button.secondary {
+            background: rgba(16, 185, 129, 0.2);
+            border: 1px solid #10b981;
+        }
+
+        /* Back Button */
+        .back-button {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            padding: 12px 24px;
+            background: rgba(16, 185, 129, 0.1);
+            border: 1px solid rgba(16, 185, 129, 0.3);
+            color: #10b981;
+            text-decoration: none;
+            border-radius: 10px;
+            margin-bottom: 30px;
+            transition: all 0.3s ease;
+        }
+
+        .back-button:hover {
+            background: rgba(16, 185, 129, 0.2);
+            border-color: #10b981;
+        }
+
+        /* Responsive Design */
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 2rem;
+            }
+            
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .section {
+                padding: 20px;
+            }
+            
+            .cta-container {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <a href="/use-cases.html" class="back-button">
+            <i class="fas fa-arrow-left"></i>
+            Volver a Casos de Uso
+        </a>
+
+        <!-- Header -->
+        <div class="header">
+            <h1>ARES GROUP</h1>
+            <div class="industry-badge">🚛 TRANSPORTE INTERNACIONAL</div>
+            <p style="margin-top: 20px; font-size: 1.1rem;">25+ años proporcionando transporte integral TIR, marítimo, aéreo y logística con presencia en más de 100 países</p>
+        </div>
+
+        <!-- Stats Grid -->
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-value">€160K</div>
+                <div class="stat-label">Ahorro Anual Estimado CAE</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value">80+</div>
+                <div class="stat-label">Vehículos en Flota Propia</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value">100%</div>
+                <div class="stat-label">Flota Euro 5 - Emisiones Reducidas</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value">25+</div>
+                <div class="stat-label">Años de Experiencia</div>
+            </div>
+        </div>
+
+        <!-- About Section -->
+        <div class="section">
+            <h2><i class="fas fa-building"></i> Sobre ARES GROUP</h2>
+            <p>Fundada hace <strong>más de 25 años</strong>, ARES GROUP es una empresa líder en transporte internacional y servicios logísticos con sede en <strong>Barcelona, Cataluña</strong>. La compañía se especializa en proporcionar soluciones de transporte integral que combinan calidad, eficiencia y compromiso con el medio ambiente.</p>
+            
+            <h3>Servicios Integrales de Transporte</h3>
+            <p>ARES GROUP ofrece una gama completa de servicios de transporte multimodal:</p>
+            <ul>
+                <li><strong>Transporte Terrestre TIR:</strong> Flota propia con vehículos Euro 5</li>
+                <li><strong>Transporte Marítimo:</strong> Envíos directos y consolidados con rutas optimizadas</li>
+                <li><strong>Transporte Aéreo:</strong> Carga completa y grupaje para mercancías urgentes</li>
+                <li><strong>Transporte Nacional:</strong> Cobertura completa en España</li>
+                <li><strong>Grupaje y Cargas Completas:</strong> Soluciones flexibles adaptadas</li>
+                <li><strong>Transporte Express:</strong> Servicio 24/7 con vehículos dedicados</li>
+            </ul>
+
+            <h3>Capacidad Logística</h3>
+            <ul>
+                <li><strong>Nuevo Centro Logístico Barcelona:</strong> Más de 4,000 m² de almacenaje en La Llagosta</li>
+                <li><strong>Servicios de Almacenaje:</strong> Gestión integral de inventario</li>
+                <li><strong>Distribución Eficaz:</strong> Garantía de compromiso con clientes finales</li>
+                <li><strong>Despachos de Aduanas:</strong> Asesoramiento completo en comercio internacional</li>
+            </ul>
+
+            <h3>Flota y Equipamiento</h3>
+            <p>Disponemos de <strong>flota propia</strong> con todo tipo de vehículos:</p>
+            <ul>
+                <li>Furgonetas y Minitir para cargas pequeñas</li>
+                <li>Camiones Tautliner para cargas generales</li>
+                <li>Megatrailers para volúmenes grandes</li>
+                <li>Camiones con doble conductor para servicios express</li>
+                <li>Góndolas especiales para cargas específicas</li>
+                <li><strong>100% de la flota cumple normativa Euro 5</strong></li>
+            </ul>
+        </div>
+
+        <!-- Challenge Section -->
+        <div class="section">
+            <h2><i class="fas fa-exclamation-triangle"></i> El Desafío</h2>
+            <p>Como empresa de transporte internacional con más de 25 años de trayectoria y una flota de <strong>80+ vehículos propios</strong>, ARES GROUP enfrentaba desafíos críticos para mantener su competitividad y compromiso ambiental:</p>
+            
+            <h3>Gestión de Flota Diversificada</h3>
+            <ul>
+                <li>Flota completa con múltiples tipos de vehículos (furgonetas, minitir, tautliner, megatrailers)</li>
+                <li>Necesidad de renovación programada manteniendo operatividad 24/7</li>
+                <li>Optimización de costes operativos en mercado internacional competitivo</li>
+                <li>Gestión eficiente de ITV y mantenimiento para 80+ unidades</li>
+            </ul>
+
+            <h3>Compromiso Ambiental Euro 5</h3>
+            <ul>
+                <li><strong>100% flota Euro 5:</strong> Inversión significativa en reducción de emisiones</li>
+                <li>Necesidad de identificar incentivos para electrificación progresiva</li>
+                <li>Presión de clientes por certificaciones de transporte sostenible</li>
+                <li>Cumplimiento de regulaciones ambientales cada vez más estrictas</li>
+            </ul>
+
+            <h3>Competitividad en Servicios Express</h3>
+            <ul>
+                <li>Servicio de transporte express con vehículos dedicados y doble conductor</li>
+                <li>Necesidad de evaluar viabilidad de vehículos eléctricos para rutas express</li>
+                <li>Análisis de ROI para inversión en tecnología verde</li>
+                <li>Identificación de oportunidades de subvenciones no detectadas</li>
+            </ul>
+
+            <h3>Expansión Internacional</h3>
+            <ul>
+                <li>Presencia en más de 100 países a través de partners</li>
+                <li>Nuevo centro logístico Barcelona (4,000+ m²) requiere optimización energética</li>
+                <li>Necesidad de demostrar liderazgo en sostenibilidad a nivel internacional</li>
+            </ul>
+        </div>
+
+        <!-- Solution Section -->
+        <div class="section">
+            <h2><i class="fas fa-lightbulb"></i> La Solución: ayudaselectricas.AI</h2>
+            <p>ARES GROUP descubrió ayudaselectricas.AI como la herramienta perfecta para identificar oportunidades de optimización y acceso a subvenciones CAE:</p>
+            
+            <h3>Análisis Integral de Flota Euro 5</h3>
+            <ul>
+                <li><strong>Análisis automatizado</strong> de 80+ vehículos mediante códigos TRA</li>
+                <li><strong>Identificación instantánea</strong> de elegibilidad para ayudas CAE por tipo de vehículo</li>
+                <li><strong>Cálculo personalizado</strong> de subvenciones para furgonetas, minitir, tautliner y megatrailers</li>
+                <li><strong>Dashboard de analytics</strong> con métricas por categoría de vehículo</li>
+            </ul>
+
+            <h3>Planificación de Renovación Verde</h3>
+            <ul>
+                <li><strong>Mapa interactivo de ITV</strong> con 34 estaciones para gestión eficiente</li>
+                <li><strong>ROI claro</strong> para transición de flota express a vehículos eléctricos</li>
+                <li><strong>Simulaciones de ahorro</strong> para rutas específicas Barcelona-Madrid, Barcelona-Valencia</li>
+                <li><strong>Análisis de viabilidad</strong> para electrificación de servicios urbanos vs. internacionales</li>
+            </ul>
+
+            <h3>Optimización Centro Logístico Barcelona</h3>
+            <ul>
+                <li><strong>Análisis de elegibilidad</strong> para vehículos de distribución en nuevo centro 4,000 m²</li>
+                <li><strong>Identificación de ayudas</strong> para infraestructura de carga eléctrica</li>
+                <li><strong>Planificación integrada</strong> de logística verde en La Llagosta</li>
+                <li><strong>Certificaciones ambientales</strong> para ventaja competitiva</li>
+            </ul>
+
+            <h3>Reportes Ejecutivos Instantáneos</h3>
+            <ul>
+                <li><strong>Informes vía WhatsApp</strong> para compartir con equipo directivo</li>
+                <li><strong>Documentación técnica</strong> para presentar a departamentos financieros</li>
+                <li><strong>Análisis de impacto ambiental</strong> (reducción CO₂ vs. compromisos Euro 5)</li>
+                <li><strong>Proyecciones financieras</strong> a 3-5 años con diferentes escenarios</li>
+            </ul>
+        </div>
+
+        <!-- Results Section -->
+        <div class="section">
+            <h2><i class="fas fa-chart-line"></i> Resultados e Impacto</h2>
+            
+            <h3>Ahorro Económico Identificado</h3>
+            <ul>
+                <li><strong>€160,000+</strong> en subvenciones CAE identificadas para flota española</li>
+                <li><strong>80+ vehículos elegibles</strong> (100% de la flota propia)</li>
+                <li><strong>€2,000 promedio</strong> por vehículo en ayudas CAE disponibles</li>
+                <li><strong>ROI positivo</strong> en menos de 18 meses para renovación parcial</li>
+            </ul>
+
+            <h3>Impacto en Sostenibilidad</h3>
+            <ul>
+                <li><strong>Plan de electrificación progresivo:</strong> Ruta clara para transición verde</li>
+                <li><strong>Certificación ambiental reforzada:</strong> Más allá de Euro 5</li>
+                <li><strong>Ventaja competitiva:</strong> Primera empresa en sector con plan de electrificación completo</li>
+                <li><strong>Reducción de emisiones proyectada:</strong> 40% en 5 años con electrificación parcial</li>
+            </ul>
+
+            <h3>Eficiencia Operativa</h3>
+            <ul>
+                <li><strong>Tiempo de análisis:</strong> De semanas → 15 minutos</li>
+                <li><strong>Gestión de ITV optimizada:</strong> Mapa con 34 estaciones accesibles desde Barcelona</li>
+                <li><strong>Toma de decisiones acelerada:</strong> Datos en tiempo real para dirección</li>
+                <li><strong>Planificación integrada:</strong> Renovación de flota + optimización centro logístico</li>
+            </ul>
+
+            <h3>Crecimiento de Negocio</h3>
+            <ul>
+                <li><strong>Nuevo centro Barcelona:</strong> 4,000 m² optimizado con infraestructura verde</li>
+                <li><strong>Atracción de clientes:</strong> Empresas que priorizan logística sostenible</li>
+                <li><strong>Liderazgo sectorial:</strong> Referente en transporte internacional verde</li>
+                <li><strong>Preparación regulatoria:</strong> Adelanto a futuras normativas europeas</li>
+            </ul>
+        </div>
+
+        <!-- Technologies Section -->
+        <div class="section">
+            <h2><i class="fas fa-microchip"></i> Stack Tecnológico</h2>
+            <p>ARES GROUP utiliza tecnología moderna para optimizar sus operaciones logísticas:</p>
+            <div class="tech-tags">
+                <span class="tech-tag">Outlook</span>
+                <span class="tech-tag">Microsoft Office 365</span>
+                <span class="tech-tag">Gmail</span>
+                <span class="tech-tag">Google Apps</span>
+                <span class="tech-tag">Mobile Friendly</span>
+                <span class="tech-tag">WordPress.org</span>
+                <span class="tech-tag">Google Font API</span>
+                <span class="tech-tag">Google Analytics</span>
+                <span class="tech-tag">Apache</span>
+                <span class="tech-tag">Google Tag Manager</span>
+            </div>
+        </div>
+
+        <!-- Services Section -->
+        <div class="section">
+            <h2><i class="fas fa-truck"></i> Servicios Principales</h2>
+            
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; margin-top: 20px;">
+                <div>
+                    <h3>Transporte Multimodal</h3>
+                    <ul>
+                        <li>Transporte Terrestre TIR</li>
+                        <li>Transporte Marítimo (directo y consolidado)</li>
+                        <li>Transporte Aéreo (carga completa y grupaje)</li>
+                        <li>Transporte Nacional España</li>
+                    </ul>
+                </div>
+
+                <div>
+                    <h3>Servicios Especializados</h3>
+                    <ul>
+                        <li>Transporte Express 24/7</li>
+                        <li>Cargas Especiales</li>
+                        <li>Grupaje y Cargas Completas</li>
+                        <li>Vehículos Dedicados con Doble Conductor</li>
+                    </ul>
+                </div>
+
+                <div>
+                    <h3>Servicios Logísticos</h3>
+                    <ul>
+                        <li>Almacenaje (Centro Barcelona 4,000+ m²)</li>
+                        <li>Distribución Eficaz</li>
+                        <li>Despachos de Aduanas</li>
+                        <li>Asesoramiento en Comercio Internacional</li>
+                    </ul>
+                </div>
+            </div>
+
+            <h3 style="margin-top: 30px;">Compromiso Ambiental</h3>
+            <ul>
+                <li><strong>Flota 100% Euro 5:</strong> Emisiones reducidas a 180 mg/km NOx</li>
+                <li><strong>Responsabilidad Ambiental:</strong> Protección integral en todas las operaciones</li>
+                <li><strong>ISO 9001:2015 Certificado:</strong> Compromiso con calidad y medio ambiente</li>
+                <li><strong>Tracking Services:</strong> Seguimiento en tiempo real para optimización de rutas</li>
+            </ul>
+        </div>
+
+        <!-- Contact Section -->
+        <div class="section">
+            <h2><i class="fas fa-address-card"></i> Información de Contacto</h2>
+            
+            <div class="contact-card">
+                <h3>Ares Group - International Transport</h3>
+                <p style="color: #6ee7b7; font-size: 1.1rem; margin-bottom: 20px;">25+ años en Transporte Internacional</p>
+                
+                <div class="contact-info">
+                    <div class="contact-item">
+                        <i class="fas fa-envelope"></i>
+                        <a href="mailto:ares@ares.hu">ares@ares.hu</a>
+                    </div>
+                    <div class="contact-item">
+                        <i class="fas fa-globe"></i>
+                        <a href="https://aresgroup.net" target="_blank">aresgroup.net</a>
+                    </div>
+                    <div class="contact-item">
+                        <i class="fab fa-linkedin"></i>
+                        <a href="http://www.linkedin.com/in/aresgrouptransportandlogisticsworldwide" target="_blank">LinkedIn Profile</a>
+                    </div>
+                    <div class="contact-item">
+                        <i class="fas fa-map-marker-alt"></i>
+                        <span>10BIS Carrer de Caracas, Barcelona, Catalonia, Spain, 08030</span>
+                    </div>
+                </div>
+
+                <h3 style="margin-top: 30px;">Oficina Barcelona - Nuevo Centro Logístico</h3>
+                <div class="contact-info">
+                    <div class="contact-item">
+                        <i class="fas fa-warehouse"></i>
+                        <span>Centro Logístico La Llagosta - 4,000+ m²</span>
+                    </div>
+                    <div class="contact-item">
+                        <i class="fas fa-building"></i>
+                        <span>Barcelona, Catalonia, Spain</span>
+                    </div>
+                    <div class="contact-item">
+                        <i class="fab fa-linkedin"></i>
+                        <a href="http://www.linkedin.com/company/ares-group-transport" target="_blank">Company LinkedIn</a>
+                    </div>
+                    <div class="contact-item">
+                        <i class="fas fa-certificate"></i>
+                        <span>ISO 9001:2015 | Euro 5 Certified Fleet</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- CTA Section -->
+        <div class="section">
+            <h2><i class="fas fa-rocket"></i> ¿Quieres Resultados Similares?</h2>
+            <p>Si tu empresa de transporte internacional tiene una flota Euro 5 y quieres identificar oportunidades de ahorro y electrificación, ayudaselectricas.AI puede ayudarte.</p>
+            
+            <div class="cta-container">
+                <a href="https://dgtparser.web.app/" class="cta-button" target="_blank">
+                    <i class="fas fa-upload"></i>
+                    Analizar Mi Flota Ahora
+                </a>
+                <a href="mailto:travis.dayton@realtimedata.ai?subject=Consulta%20sobre%20ayudaselectricas.AI%20-%20ARES%20GROUP" class="cta-button secondary">
+                    <i class="fas fa-envelope"></i>
+                    Contactar Ventas
+                </a>
+                <a href="/use-cases.html" class="cta-button secondary">
+                    <i class="fas fa-arrow-left"></i>
+                    Ver Más Casos de Uso
+                </a>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

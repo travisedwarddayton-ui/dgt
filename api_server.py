@@ -137,6 +137,11 @@ def use_case_cargoservices():
     """Serve the CARGO SERVICES GROUP use case detail page"""
     return send_from_directory('static', 'use-case-cargoservices.html')
 
+@app.route('/use-case-aresgroup.html')
+def use_case_aresgroup():
+    """Serve the ARES GROUP use case detail page"""
+    return send_from_directory('static', 'use-case-aresgroup.html')
+
 @app.route('/api/health', methods=['GET'])
 def health_check():
     """Health check endpoint"""

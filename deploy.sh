@@ -155,7 +155,8 @@ cp static/mobile.html static/mobile.html.backup 2>/dev/null || true
 # Update API_BASE in index.html
 if [ -f "static/index.html" ]; then
     # Mac-compatible sed (works on both Mac and Linux)
-    sed -i.tmp "s|const API_BASE = window.location.origin + '/api';|const API_BASE = '${BACKEND_URL}/api';|g" static/index.html
+    # Replace the placeholder with actual backend URL
+    sed -i.tmp "s|BACKEND_API_URL_PLACEHOLDER|${BACKEND_URL}/api|g" static/index.html
     rm -f static/index.html.tmp
     echo "${GREEN}✅ Updated static/index.html${NC}"
 fi

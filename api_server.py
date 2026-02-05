@@ -107,6 +107,16 @@ def analytics_v2_page():
     """Serve the modern analytics dashboard"""
     return send_from_directory('static', 'analytics_v2.html')
 
+@app.route('/use-cases.html')
+def use_cases_page():
+    """Serve the use cases landing page"""
+    return send_from_directory('static', 'use-cases.html')
+
+@app.route('/use-case-mistertransfer.html')
+def use_case_mistertransfer():
+    """Serve the MisterTransfer use case detail page"""
+    return send_from_directory('static', 'use-case-mistertransfer.html')
+
 @app.route('/api/health', methods=['GET'])
 def health_check():
     """Health check endpoint"""

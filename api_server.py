@@ -32,8 +32,8 @@ DB_NAME = "cae_spain"
 # ===== STRIPE CONFIGURATION =====
 # For testing, use Stripe test keys (should be in environment variables in production)
 # Test keys start with "pk_test_" or "sk_test_"
-STRIPE_SECRET_KEY = os.environ.get('STRIPE_SECRET_KEY', 'sk_test_YOUR_KEY_HERE')
-STRIPE_PUBLISHABLE_KEY = os.environ.get('STRIPE_PUBLISHABLE_KEY', 'pk_test_YOUR_KEY_HERE')
+STRIPE_SECRET_KEY = os.environ.get('STRIPE_SECRET_KEY', 'sk_test_51RCghmP43VmbpSHammyGUVJEPjjJEu9uR1VQiWdiLVOvbLf5uoVBL9igKs1YRbojm0yGdUv0Lj95AZiQcaqumkyg00Dl1ca2nH')
+STRIPE_PUBLISHABLE_KEY = os.environ.get('STRIPE_PUBLISHABLE_KEY', 'pk_test_51RCghmP43VmbpSHas3hEuFDCtz9r934jwaw6rzS85OVfvNwQTMUeO6zKZDTAjgewytvqe5KTvUbPEqadRagARoEU00yDzhhdz0')
 STRIPE_WEBHOOK_SECRET = os.environ.get('STRIPE_WEBHOOK_SECRET', 'whsec_YOUR_SECRET_HERE')
 
 # Initialize Stripe
@@ -1744,16 +1744,16 @@ def create_checkout_session():
         # Define pricing based on plan (€25, €49, €99)
         prices = {
             'basic': {
-                'monthly': 'price_basic_monthly',      # €25/month Starter plan
-                'annual': 'price_basic_annual'         # €250/year
+                'monthly': 'price_1SxZorP43VmbpSHaOpoNrp0K',      # €25/month Starter plan
+                'annual': 'price_1SxZorP43VmbpSHaXxop1wVV'         # €250/year
             },
             'professional': {
-                'monthly': 'price_professional_monthly',  # €49/month Professional plan
-                'annual': 'price_professional_annual'     # €490/year
+                'monthly': 'price_1SxZosP43VmbpSHa1PdxuPqZ',  # €49/month Professional plan
+                'annual': 'price_1SxZosP43VmbpSHaHSPLt3Hw'     # €490/year
             },
             'enterprise': {
-                'monthly': 'price_enterprise_monthly',    # €99/month Premium plan
-                'annual': 'price_enterprise_annual'       # €990/year
+                'monthly': 'price_1SxZotP43VmbpSHatKCN6eZV',    # €99/month Premium plan
+                'annual': 'price_1SxZotP43VmbpSHaxPimML9S'       # €990/year
             }
         }
         

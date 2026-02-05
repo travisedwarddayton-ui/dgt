@@ -131,15 +131,35 @@ function generateTopPerformers(totalVehicles) {
 }
 
 function generateRegionalDistribution(totalVehicles) {
-    // Distribute vehicles across ITV stations
+    // Distribute vehicles across ITV stations with proper structure for map rendering
     const distribution = {};
     const stationNames = Object.keys(ITV_LOCATIONS);
     const baseCount = Math.floor(totalVehicles / stationNames.length);
     
-    stationNames.forEach(station => {
-        distribution[station] = {
-            count: baseCount + Math.floor(Math.random() * 5),
-            cae_eur: (baseCount * 2000) + Math.floor(Math.random() * 5000)
+    stationNames.forEach(stationName => {
+        const count = baseCount + Math.floor(Math.random() * 5);
+        const totalCAE = (count * 2000) + Math.floor(Math.random() * 5000);
+        
+        // Create proper structure for map markers
+        distribution[stationName] = {
+            name: stationName,
+            location: ITV_LOCATIONS[stationName],
+            total: {
+                count: count,
+                cae: totalCAE
+            },
+            tra050: {
+                count: Math.floor(count * 0.6),
+                cae: Math.floor(totalCAE * 0.5)
+            },
+            tra010: {
+                count: Math.floor(count * 0.25),
+                cae: Math.floor(totalCAE * 0.3)
+            },
+            tra020: {
+                count: Math.floor(count * 0.15),
+                cae: Math.floor(totalCAE * 0.2)
+            }
         };
     });
     
@@ -500,6 +520,18 @@ async function createDGTMap(analytics) {
         const regionalDist = analytics.regional_distribution || {};
         
         console.log(`📊 Using client-side data for ${Object.keys(regionalDist).length} stations`);
+        console.log('📊 Sample station data:', Object.values(regionalDist)[0]);  // Log first station for validation
+        
+        // Validate data structure
+        const firstStation = Object.values(regionalDist)[0];
+        if (firstStation && !firstStation.location) {
+            console.error('❌ Invalid station data structure - missing location');
+            throw new Error('Station data missing location property');
+        }
+        if (firstStation && !firstStation.total) {
+            console.error('❌ Invalid station data structure - missing total');
+            throw new Error('Station data missing total property');
+        }
         
         // Initialize Leaflet map
         analyticsMap = L.map('mapContainer', {
@@ -812,15 +844,16 @@ function addRegionalInsights(stationData, isMobile = false) {
     let totalVehicles = 0;
     let totalCAE = 0;
     
-    // Handle both object and simplified data structures
-    Object.entries(stationData).forEach(([stationName, data]) => {
-        // Get region from ITV_LOCATIONS
-        const location = ITV_LOCATIONS[stationName];
+    // Handle the proper station data structure
+    Object.entries(stationData).forEach(([stationName, station]) => {
+        // Use location from station object
+        const location = station.location;
         if (!location) return;
         
         const region = location.region;
-        const count = data.count || 0;
-        const cae = data.cae_eur || 0;
+        // Use total.count and total.cae from new structure
+        const count = station.total?.count || 0;
+        const cae = station.total?.cae || 0;
         
         if (!regionalStats[region]) {
             regionalStats[region] = { count: 0, cae: 0 };

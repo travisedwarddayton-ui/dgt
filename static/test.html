@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Analytics Test - ayudaselectricas.AI</title>
+    
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    
+    <!-- Leaflet.js -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    
+    <script>
+        // Define globals FIRST
+        const API_BASE = 'https://ayudaselectricas-api-ny52or4cvq-ew.a.run.app/api';
+        let SESSION_ID = 'session_1770280241352_exrdzvm';
+        console.log('✅ Test page - API_BASE:', API_BASE);
+        console.log('✅ Test page - SESSION_ID:', SESSION_ID);
+    </script>
+    
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            padding: 20px;
+            background: #0a0e27;
+            color: white;
+        }
+        .test-box {
+            background: rgba(255,255,255,0.1);
+            padding: 20px;
+            margin: 10px 0;
+            border-radius: 10px;
+        }
+        #mapContainer {
+            height: 400px;
+            margin: 20px 0;
+        }
+    </style>
+</head>
+<body>
+    <h1>🧪 Analytics Test Page</h1>
+    
+    <div class="test-box">
+        <h2>Global Variables</h2>
+        <p>API_BASE: <span id="apiBase"></span></p>
+        <p>SESSION_ID: <span id="sessionId"></span></p>
+    </div>
+    
+    <div class="test-box">
+        <h2>API Test</h2>
+        <button onclick="testAPI()">Test API Connection</button>
+        <pre id="apiResult"></pre>
+    </div>
+    
+    <div class="test-box">
+        <h2>Analytics Data</h2>
+        <button onclick="loadAnalytics()">Load Analytics</button>
+        <pre id="analyticsResult"></pre>
+    </div>
+    
+    <div class="test-box">
+        <h2>Map Test</h2>
+        <div id="mapContainer"></div>
+    </div>
+    
+    <script>
+        // Display globals
+        document.getElementById('apiBase').textContent = API_BASE;
+        document.getElementById('sessionId').textContent = SESSION_ID;
+        
+        // Test API connection
+        async function testAPI() {
+            const result = document.getElementById('apiResult');
+            result.textContent = 'Testing...';
+            
+            try {
+                const response = await fetch(`${API_BASE}/health`);
+                const data = await response.json();
+                result.textContent = JSON.stringify(data, null, 2);
+                console.log('✅ API Health:', data);
+            } catch (error) {
+                result.textContent = '❌ Error: ' + error.message;
+                console.error('❌ API Error:', error);
+            }
+        }
+        
+        // Load analytics
+        async function loadAnalytics() {
+            const result = document.getElementById('analyticsResult');
+            result.textContent = 'Loading...';
+            
+            try {
+                const response = await fetch(`${API_BASE}/analytics?session_id=${SESSION_ID}`);
+                const data = await response.json();
+                result.textContent = JSON.stringify(data.analytics.overview, null, 2);
+                console.log('✅ Analytics:', data);
+            } catch (error) {
+                result.textContent = '❌ Error: ' + error.message;
+                console.error('❌ Analytics Error:', error);
+            }
+        }
+        
+        // Initialize map
+        try {
+            const map = L.map('mapContainer').setView([40.4637, -3.7492], 6);
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '© OpenStreetMap contributors'
+            }).addTo(map);
+            console.log('✅ Map initialized');
+        } catch (error) {
+            console.error('❌ Map error:', error);
+        }
+    </script>
+</body>
+</html>

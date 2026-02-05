@@ -623,6 +623,46 @@
             .btn {
                 max-width: 100%;
             }
+            
+            .nav-menu {
+                flex-direction: column;
+                gap: 10px;
+            }
+        }
+
+        /* Navigation Menu */
+        .nav-menu {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            margin-bottom: 30px;
+            padding: 15px;
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 15px;
+        }
+
+        .nav-link {
+            padding: 10px 20px;
+            background: rgba(59, 130, 246, 0.1);
+            border: 1px solid rgba(59, 130, 246, 0.2);
+            border-radius: 10px;
+            color: #60a5fa;
+            text-decoration: none;
+            transition: all 0.3s ease;
+            font-weight: 500;
+        }
+
+        .nav-link:hover {
+            background: rgba(59, 130, 246, 0.2);
+            transform: translateY(-2px);
+        }
+
+        .nav-link.active {
+            background: rgba(16, 185, 129, 0.2);
+            border-color: rgba(16, 185, 129, 0.3);
+            color: #10b981;
         }
     </style>
 </head>
@@ -632,6 +672,12 @@
         <div class="header">
             <h1>⚡ ayudaselectricas<span class="brand-ai">.AI</span></h1>
             <p>🎯 Calculadora CAE Gratuita para Vehículos DGT</p>
+        </div>
+
+        <!-- Navigation Menu -->
+        <div class="nav-menu">
+            <a href="/" class="nav-link active">🏠 Calculadora</a>
+            <a href="/use-cases.html" class="nav-link">💼 Casos de Uso</a>
         </div>
 
         <!-- Workflow Steps -->

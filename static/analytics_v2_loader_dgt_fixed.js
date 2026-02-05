@@ -50,6 +50,15 @@ let analyticsMap = null;
 let currentMarkers = [];
 let currentFilter = 'all';
 
+// Chart instances for cleanup
+let chartInstances = {
+    traDonut: null,
+    eligibilityGauge: null,
+    categoriesBar: null,
+    trends: null,
+    topVehicles: null
+};
+
 function formatNumber(num) {
     return Math.round(num).toLocaleString('es-ES');
 }
@@ -254,12 +263,18 @@ function createTRADonutChart(traMeasures) {
     }
     
     try {
+        // Destroy existing chart instance
+        if (chartInstances.traDonut) {
+            chartInstances.traDonut.destroy();
+            chartInstances.traDonut = null;
+        }
+        
         // Safely access TRA measures with fallbacks
         const tra050Count = traMeasures?.TRA050?.count || 0;
         const tra010Count = traMeasures?.TRA010?.count || 0;
         const tra020Count = traMeasures?.TRA020?.count || 0;
         
-        new Chart(canvas.getContext('2d'), {
+        chartInstances.traDonut = new Chart(canvas.getContext('2d'), {
             type: 'doughnut',
             data: {
                 labels: ['TRA050 - Electrificación', 'TRA010 - Neumáticos', 'TRA020 - Telemática'],
@@ -292,8 +307,14 @@ function createEligibilityGaugeChart(eligibilityRate) {
     }
     
     try {
+        // Destroy existing chart instance
+        if (chartInstances.eligibilityGauge) {
+            chartInstances.eligibilityGauge.destroy();
+            chartInstances.eligibilityGauge = null;
+        }
+        
         const rate = eligibilityRate || 0;
-        new Chart(canvas.getContext('2d'), {
+        chartInstances.eligibilityGauge = new Chart(canvas.getContext('2d'), {
             type: 'doughnut',
             data: {
                 labels: ['Elegible', 'No Elegible'],
@@ -328,6 +349,12 @@ function createCategoriesBarChart(categories) {
     }
     
     try {
+        // Destroy existing chart instance
+        if (chartInstances.categoriesBar) {
+            chartInstances.categoriesBar.destroy();
+            chartInstances.categoriesBar = null;
+        }
+        
         // Convert object to array if needed
         let categoriesArray = [];
         if (Array.isArray(categories)) {
@@ -344,7 +371,7 @@ function createCategoriesBarChart(categories) {
             .sort((a, b) => (b.count || 0) - (a.count || 0))
             .slice(0, 10);
     
-    new Chart(canvas.getContext('2d'), {
+    chartInstances.categoriesBar = new Chart(canvas.getContext('2d'), {
         type: 'bar',
         data: {
             labels: sortedCategories.map(c => c.name || c._id || 'Sin categoría'),
@@ -381,6 +408,12 @@ function createTrendsChart(analytics) {
     }
     
     try {
+        // Destroy existing chart instance
+        if (chartInstances.trends) {
+            chartInstances.trends.destroy();
+            chartInstances.trends = null;
+        }
+        
         // Generate sample decade data if not available
         const decades = analytics.by_decade || [
             { _id: 2010, count: 1, cae: 2000 },
@@ -388,7 +421,7 @@ function createTrendsChart(analytics) {
         ];
         const sortedDecades = decades.sort((a, b) => a._id - b._id);
     
-    new Chart(canvas.getContext('2d'), {
+    chartInstances.trends = new Chart(canvas.getContext('2d'), {
         type: 'bar',
         data: {
             labels: sortedDecades.map(d => `${d._id}s`),
@@ -449,9 +482,15 @@ function createTopVehiclesChart(topPerformers) {
     }
     
     try {
+        // Destroy existing chart instance
+        if (chartInstances.topVehicles) {
+            chartInstances.topVehicles.destroy();
+            chartInstances.topVehicles = null;
+        }
+        
         const top10 = (topPerformers || []).slice(0, 10);
     
-    new Chart(canvas.getContext('2d'), {
+    chartInstances.topVehicles = new Chart(canvas.getContext('2d'), {
         type: 'bar',
         data: {
             labels: top10.map(v => v.matricula || 'N/A'),

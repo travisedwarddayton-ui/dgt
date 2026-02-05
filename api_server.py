@@ -344,12 +344,16 @@ def health_check():
         'database': DB_NAME
     })
 
-@app.route('/api/track', methods=['POST'])
+@app.route('/api/track', methods=['POST', 'OPTIONS'])
 def track_activity():
     """
     📊 CLIENT-SIDE ACTIVITY TRACKING ENDPOINT
     Receives device fingerprint and activity data from frontend
     """
+    # Handle CORS preflight
+    if request.method == 'OPTIONS':
+        return jsonify({'status': 'ok'}), 200
+    
     try:
         session_id = get_session_id()
         if not session_id:

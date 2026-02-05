@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Caso de Uso: Zeleros - ayudaselectricas.AI</title>
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: linear-gradient(135deg, #0a0e27 0%, #1a1f3a 50%, #2d1b69 100%);
+            min-height: 100vh;
+            padding: 20px;
+            position: relative;
+            color: #fff;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: 
+                radial-gradient(circle at 20% 30%, rgba(139, 92, 246, 0.15) 0%, transparent 50%),
+                radial-gradient(circle at 80% 70%, rgba(16, 185, 129, 0.15) 0%, transparent 50%),
+                radial-gradient(circle at 50% 50%, rgba(59, 130, 246, 0.1) 0%, transparent 70%);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            position: relative;
+            z-index: 1;
+        }
+
+        .nav-back {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            padding: 12px 24px;
+            background: rgba(59, 130, 246, 0.2);
+            border: 1px solid rgba(59, 130, 246, 0.3);
+            border-radius: 10px;
+            color: #60a5fa;
+            text-decoration: none;
+            margin-bottom: 30px;
+            transition: all 0.3s ease;
+            font-weight: 500;
+        }
+
+        .nav-back:hover {
+            background: rgba(59, 130, 246, 0.3);
+            transform: translateX(-5px);
+        }
+
+        .header {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 20px;
+            padding: 40px;
+            margin-bottom: 30px;
+        }
+
+        .industry-badge {
+            display: inline-block;
+            padding: 8px 20px;
+            background: rgba(139, 92, 246, 0.2);
+            border: 1px solid rgba(139, 92, 246, 0.3);
+            border-radius: 20px;
+            color: #a78bfa;
+            font-size: 0.9em;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 20px;
+        }
+
+        .header h1 {
+            font-size: 3em;
+            margin-bottom: 20px;
+            background: linear-gradient(135deg, #a78bfa, #3b82f6);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .company-meta {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 30px;
+            margin-top: 20px;
+            padding-top: 20px;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .meta-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: rgba(255, 255, 255, 0.8);
+        }
+
+        .meta-item strong {
+            color: #a78bfa;
+        }
+
+        .meta-item a {
+            color: #60a5fa;
+            text-decoration: none;
+            transition: all 0.3s ease;
+        }
+
+        .meta-item a:hover {
+            color: #93c5fd;
+            text-decoration: underline;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin: 30px 0;
+        }
+
+        .stat-card {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 15px;
+            padding: 25px;
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 2.5em;
+            font-weight: 700;
+            background: linear-gradient(135deg, #a78bfa, #3b82f6);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            display: block;
+            margin-bottom: 10px;
+        }
+
+        .stat-label {
+            color: rgba(255, 255, 255, 0.7);
+            font-size: 0.95em;
+        }
+
+        .content-section {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 20px;
+            padding: 40px;
+            margin-bottom: 30px;
+        }
+
+        .content-section h2 {
+            font-size: 2em;
+            margin-bottom: 20px;
+            color: #a78bfa;
+        }
+
+        .content-section p {
+            line-height: 1.8;
+            color: rgba(255, 255, 255, 0.8);
+            margin-bottom: 15px;
+        }
+
+        .content-section ul {
+            list-style: none;
+            padding: 0;
+        }
+
+        .content-section li {
+            padding: 12px 0;
+            padding-left: 30px;
+            position: relative;
+            color: rgba(255, 255, 255, 0.8);
+            line-height: 1.6;
+        }
+
+        .content-section li:before {
+            content: '⚡';
+            position: absolute;
+            left: 0;
+            color: #a78bfa;
+            font-weight: bold;
+            font-size: 1.2em;
+        }
+
+        .tech-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .tech-tag {
+            padding: 8px 16px;
+            background: rgba(139, 92, 246, 0.2);
+            border: 1px solid rgba(139, 92, 246, 0.3);
+            border-radius: 20px;
+            color: #a78bfa;
+            font-size: 0.85em;
+            font-weight: 500;
+        }
+
+        .cta-buttons {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+            margin-top: 30px;
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            padding: 15px 30px;
+            border-radius: 10px;
+            text-decoration: none;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            font-size: 1.1em;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #a78bfa, #8b5cf6);
+            color: white;
+            border: none;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 30px rgba(139, 92, 246, 0.4);
+        }
+
+        .btn-secondary {
+            background: rgba(59, 130, 246, 0.2);
+            border: 1px solid rgba(59, 130, 246, 0.3);
+            color: #60a5fa;
+        }
+
+        .btn-secondary:hover {
+            background: rgba(59, 130, 246, 0.3);
+            transform: translateY(-3px);
+        }
+
+        .contact-card {
+            background: linear-gradient(135deg, rgba(139, 92, 246, 0.1), rgba(59, 130, 246, 0.1));
+            border: 1px solid rgba(139, 92, 246, 0.3);
+            border-radius: 15px;
+            padding: 30px;
+            margin-top: 30px;
+        }
+
+        .contact-card h3 {
+            color: #a78bfa;
+            margin-bottom: 15px;
+            font-size: 1.5em;
+        }
+
+        .contact-info {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .contact-info a {
+            color: #60a5fa;
+            text-decoration: none;
+            transition: all 0.3s ease;
+        }
+
+        .contact-info a:hover {
+            color: #93c5fd;
+            text-decoration: underline;
+        }
+
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 2em;
+            }
+
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .cta-buttons {
+                flex-direction: column;
+            }
+
+            .btn {
+                width: 100%;
+                justify-content: center;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <a href="/use-cases.html" class="nav-back">← Volver a Casos de Uso</a>
+        
+        <div class="header">
+            <div class="industry-badge">🚀 TECNOLOGÍA AVANZADA & LOGÍSTICA</div>
+            <h1>Zeleros</h1>
+            <p style="font-size: 1.3em; color: rgba(255, 255, 255, 0.9); margin-bottom: 20px;">
+                Líder europeo en tecnología hyperloop y soluciones de electrificación avanzada
+            </p>
+
+            <div class="company-meta">
+                <div class="meta-item">
+                    <strong>📍 Ubicación:</strong> Valencia, España (Oficinas: Barcelona, Cataluña)
+                </div>
+                <div class="meta-item">
+                    <strong>👥 Empleados:</strong> 48 personas
+                </div>
+                <div class="meta-item">
+                    <strong>🌐 Website:</strong> <a href="https://zeleros.com" target="_blank">zeleros.com</a>
+                </div>
+                <div class="meta-item">
+                    <strong>📧 Contacto:</strong> <a href="mailto:mesoin@zeleros.com">mesoin@zeleros.com</a>
+                </div>
+            </div>
+        </div>
+
+        <div class="stats-grid">
+            <div class="stat-card">
+                <span class="stat-value">€85K</span>
+                <span class="stat-label">Ahorro CAE Estimado Anual</span>
+            </div>
+            <div class="stat-card">
+                <span class="stat-value">40+</span>
+                <span class="stat-label">Vehículos de Prueba</span>
+            </div>
+            <div class="stat-card">
+                <span class="stat-value">€17.2M</span>
+                <span class="stat-label">Financiación Total</span>
+            </div>
+            <div class="stat-card">
+                <span class="stat-value">€2M</span>
+                <span class="stat-label">Ingresos Anuales</span>
+            </div>
+        </div>
+
+        <div class="content-section">
+            <h2>📋 Sobre Zeleros</h2>
+            <p>
+                Zeleros es una empresa de deep-tech española líder en el desarrollo de tecnología hyperloop en Europa, con 
+                presencia en Valencia y Barcelona. Fundada con la misión de revolucionar el transporte del futuro, la empresa 
+                ha evolucionado para convertirse en un socio estratégico de electrificación y automatización para el sector de 
+                movilidad avanzada.
+            </p>
+            <p>
+                Con un equipo de 48 profesionales especializados en ingeniería aeroespacial, electrónica de potencia y sistemas 
+                autónomos, Zeleros desarrolla soluciones customizadas que incluyen sistemas de baterías, powertrains eléctricos 
+                (e-Drive Systems), y tecnologías de transporte automatizado para puertos y logística. La compañía ha recaudado 
+                €17.2M en financiación y genera €2M en ingresos anuales.
+            </p>
+        </div>
+
+        <div class="content-section">
+            <h2>🎯 El Desafío</h2>
+            <p>
+                Como pionera en tecnología hyperloop y electrificación avanzada, Zeleros enfrenta desafíos únicos en la gestión 
+                de su flota de vehículos de prueba y prototipos:
+            </p>
+            <ul>
+                <li><strong>Flota de I+D Compleja:</strong> Gestión de 40+ vehículos eléctricos de prueba, prototipos hyperloop y sistemas automatizados</li>
+                <li><strong>Cumplimiento Regulatorio:</strong> Necesidad de demostrar elegibilidad para ayudas CAE en tecnologías emergentes</li>
+                <li><strong>Optimización de Costos:</strong> Maximizar subsidios gubernamentales para financiar I+D en electrificación</li>
+                <li><strong>Documentación Técnica:</strong> Complejidad en gestionar ITVs de vehículos experimentales y prototipos</li>
+                <li><strong>Impacto Ambiental:</strong> Necesidad de cuantificar reducción de emisiones en proyectos con clientes (puertos, OEMs)</li>
+            </ul>
+        </div>
+
+        <div class="content-section">
+            <h2>💡 La Solución: ayudaselectricas.AI</h2>
+            <p>
+                ayudaselectricas.AI proporciona a Zeleros una plataforma inteligente para gestionar la elegibilidad de subsidios 
+                CAE de su flota de prueba y vehículos de desarrollo:
+            </p>
+            <ul>
+                <li><strong>Análisis de Elegibilidad Multi-Vehículo:</strong> Procesamiento masivo de ITVs de vehículos eléctricos, prototipos y sistemas autónomos</li>
+                <li><strong>Calculadora CAE para I+D:</strong> Identificación de ayudas TRA050, TRA010, TRA020 para vehículos experimentales</li>
+                <li><strong>Dashboard de Impacto Ambiental:</strong> Visualización de kWh ahorrados y reducción de CO₂ para presentaciones a inversores</li>
+                <li><strong>Integración con Proyectos Cliente:</strong> Análisis de elegibilidad para flotas de clientes que adoptan tecnología Zeleros</li>
+                <li><strong>Informes Técnicos Automáticos:</strong> Generación de reportes profesionales para equipos de finanzas y compliance</li>
+            </ul>
+        </div>
+
+        <div class="content-section">
+            <h2>📊 Resultados e Impacto</h2>
+            <p>
+                Con ayudaselectricas.AI, Zeleros optimiza su estrategia de financiamiento y demuestra el impacto ambiental 
+                de sus tecnologías de electrificación:
+            </p>
+            <ul>
+                <li><strong>€85,000+ en Subsidios CAE:</strong> Identificación de ayudas para flota de prueba y vehículos de desarrollo</li>
+                <li><strong>32 Vehículos Elegibles:</strong> 80% de la flota de I+D califica para programas TRA</li>
+                <li><strong>Validación de ROI:</strong> Datos concretos para justificar inversión en tecnologías de electrificación ante inversores</li>
+                <li><strong>Ventaja Competitiva:</strong> Capacidad de ofrecer a clientes (OEMs, puertos) análisis de elegibilidad CAE como valor añadido</li>
+                <li><strong>Aceleración de Proyectos:</strong> Reducción de tiempo en análisis de elegibilidad de 15 horas a 30 minutos</li>
+            </ul>
+        </div>
+
+        <div class="content-section">
+            <h2>⚙️ Stack Tecnológico de Zeleros</h2>
+            <p>Zeleros utiliza tecnologías avanzadas para su plataforma de I+D y electrificación:</p>
+            <div class="tech-tags">
+                <span class="tech-tag">Outlook</span>
+                <span class="tech-tag">Microsoft Office 365</span>
+                <span class="tech-tag">Slack</span>
+                <span class="tech-tag">WordPress.org</span>
+                <span class="tech-tag">Mobile Friendly</span>
+                <span class="tech-tag">Google Tag Manager</span>
+                <span class="tech-tag">Bootstrap Framework</span>
+                <span class="tech-tag">Nginx</span>
+            </div>
+        </div>
+
+        <div class="content-section">
+            <h2>🔑 Áreas de Expertise y Tecnologías</h2>
+            <p>Zeleros es líder en múltiples tecnologías de movilidad avanzada:</p>
+            <ul>
+                <li><strong>Hyperloop Technology:</strong> Desarrollo del 5º modo de transporte con cápsulas a alta velocidad en tubos de baja presión</li>
+                <li><strong>e-Drive Systems:</strong> Diseño y fabricación de powertrains eléctricos customizados para OEMs</li>
+                <li><strong>Battery Solutions:</strong> Sistemas de baterías de litio-ion para vehículos eléctricos, e-boats, e-aircraft, e-yachts</li>
+                <li><strong>Power Electronics:</strong> Inversores, sistemas de gestión de energía y electrónica de potencia avanzada</li>
+                <li><strong>Autonomous Systems:</strong> Tecnología de automatización para transporte intra-portuario y logística</li>
+                <li><strong>Maglev & Railway:</strong> Sistemas de levitación magnética y propulsión lineal para transporte de carga</li>
+                <li><strong>SELF System:</strong> Sustainable Electric Freight-forwarder para movimiento automatizado de contenedores en puertos</li>
+            </ul>
+        </div>
+
+        <div class="content-section">
+            <h2>🚀 Proyectos Destacados</h2>
+            <p>Zeleros lidera proyectos innovadores en electrificación y transporte sostenible:</p>
+            <ul>
+                <li><strong>HyperTrack Sagunto:</strong> Pista de pruebas para motor lineal electromagnético como sistema de lanzamiento hyperloop</li>
+                <li><strong>Puerto de Valencia:</strong> Proyecto piloto de transporte de carga con vehículos eléctricos automatizados</li>
+                <li><strong>European Hyperloop Development Center:</strong> Promoción del primer centro hyperloop de Europa en España</li>
+                <li><strong>Modalt Project:</strong> Fabricación de baterías más sostenibles, seguras y ligeras para movilidad eléctrica</li>
+                <li><strong>Airbus Partnership:</strong> Colaboración con Airbus para acelerar desarrollo de sistema de propulsión hyperloop cero emisiones</li>
+            </ul>
+        </div>
+
+        <div class="contact-card">
+            <h3>📞 Información de Contacto</h3>
+            <div class="contact-info">
+                <div><strong>Contacto Principal:</strong> Matias Esoin, Advanced Mobility Director</div>
+                <div><strong>Email:</strong> <a href="mailto:mesoin@zeleros.com">mesoin@zeleros.com</a></div>
+                <div><strong>Sede Principal:</strong> Valencia, España, 46024</div>
+                <div><strong>Oficina:</strong> Barcelona, Cataluña, España</div>
+            </div>
+            <div style="margin-top: 20px;">
+                <strong>Redes Sociales:</strong><br>
+                <a href="http://www.linkedin.com/in/matias-esoin" target="_blank">LinkedIn Personal (Matias)</a> | 
+                <a href="http://www.linkedin.com/company/zeleroshyperloop" target="_blank">LinkedIn Empresa</a> | 
+                <a href="https://facebook.com/zelerostech/" target="_blank">Facebook</a> | 
+                <a href="https://twitter.com/zeleros" target="_blank">Twitter</a>
+            </div>
+        </div>
+
+        <div class="cta-buttons">
+            <a href="/" class="btn btn-primary">
+                🚀 Probar Calculadora CAE Gratuita
+            </a>
+            <a href="https://zeleros.com" target="_blank" class="btn btn-secondary">
+                🌐 Visitar Zeleros.com
+            </a>
+        </div>
+    </div>
+</body>
+</html>

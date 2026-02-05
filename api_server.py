@@ -1541,6 +1541,92 @@ def upload_pdf():
     except Exception as e:
         return jsonify({'success': False, 'error': str(e)}), 500
 
+@app.route('/api/save-pdf-data', methods=['POST', 'OPTIONS'])
+def save_pdf_data():
+    """
+    💾 SAVE CLIENT-SIDE PROCESSED PDF DATA WITH USER ASSOCIATION
+    Stores parsed vehicle data from client-side PDF processing
+    Associates data with authenticated user email if available
+    """
+    # Handle CORS preflight
+    if request.method == 'OPTIONS':
+        return jsonify({'status': 'ok'}), 200
+    
+    try:
+        session_id = get_session_id()
+        if not session_id:
+            session_id = request.json.get('session_id', 'anonymous')
+        
+        # Get request data
+        data = request.get_json() or {}
+        
+        # Extract user authentication data
+        user_id = data.get('user_id')
+        email = data.get('email')
+        display_name = data.get('display_name')
+        is_authenticated = data.get('is_authenticated', False)
+        
+        # Extract PDF data
+        vehicles = data.get('vehicles', [])
+        filename = data.get('filename')
+        filesize = data.get('filesize')
+        
+        if not vehicles:
+            return jsonify({'success': False, 'error': 'No vehicle data provided'}), 400
+        
+        db = get_db()
+        
+        # Create a document for each vehicle with user association
+        saved_count = 0
+        for vehicle in vehicles:
+            vehicle_record = {
+                'session_id': session_id,
+                'upload_timestamp': datetime.now(),
+                'filename': filename,
+                'filesize': filesize,
+                
+                # ===== AUTHENTICATED USER DATA =====
+                'user_id': user_id,
+                'email': email,
+                'display_name': display_name,
+                'is_authenticated': is_authenticated,
+                
+                # ===== VEHICLE DATA =====
+                'matricula': vehicle.get('matricula'),
+                'marca': vehicle.get('marca'),
+                'modelo': vehicle.get('modelo'),
+                'raw_data': vehicle  # Store complete parsed data
+            }
+            
+            # Store in user_uploads collection
+            db['user_uploads'].insert_one(vehicle_record)
+            saved_count += 1
+        
+        # Track this activity
+        trackUserActivity_data = {
+            'activity_type': 'pdf_data_saved',
+            'vehicle_count': saved_count,
+            'filename': filename,
+            'user_id': user_id,
+            'email': email,
+            'is_authenticated': is_authenticated
+        }
+        
+        log_user_activity(session_id, 'pdf_data_saved', request)
+        
+        return jsonify({
+            'success': True,
+            'saved_count': saved_count,
+            'session_id': session_id,
+            'user_email': email if is_authenticated else None
+        })
+        
+    except Exception as e:
+        print(f"⚠️ Save PDF data error: {e}")
+        import traceback
+        traceback.print_exc()
+        return jsonify({'success': False, 'error': str(e)}), 500
+
 if __name__ == '__main__':
     print("🚀 CAE Calculator REST API Server")
     print("=" * 70)

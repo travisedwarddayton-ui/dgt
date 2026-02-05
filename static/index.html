@@ -379,6 +379,33 @@
             }
         }
         
+        // 💾 Save PDF data to backend with user association
+        async function savePdfDataToBackend(data) {
+            try {
+                const response = await fetch(`${API_BASE}/save-pdf-data`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-Session-ID': SESSION_ID
+                    },
+                    body: JSON.stringify(data)
+                });
+                
+                const result = await response.json();
+                
+                if (response.ok && result.success) {
+                    console.log(`✅ Saved ${result.saved_count} vehicle(s) to backend`, 
+                        result.user_email ? `(User: ${result.user_email})` : '(Anonymous)');
+                    return result;
+                } else {
+                    throw new Error(result.error || 'Failed to save PDF data');
+                }
+            } catch (error) {
+                console.error('❌ Error saving PDF data to backend:', error);
+                throw error;
+            }
+        }
+        
         // Track page load immediately
         window.addEventListener('load', () => {
             trackUserActivity('page_load', {
@@ -1572,6 +1599,23 @@
                     localStorage.setItem(`pdf_data_${SESSION_ID}`, JSON.stringify(uploadedFilesData));
                 } catch (e) {
                     console.warn('Could not save to localStorage:', e);
+                }
+                
+                // 💾 Save to backend database with user association
+                try {
+                    await savePdfDataToBackend({
+                        session_id: SESSION_ID,
+                        user_id: currentUser?.uid,
+                        email: currentUser?.email,
+                        display_name: currentUser?.displayName,
+                        is_authenticated: !!currentUser,
+                        vehicles: vehicles,
+                        filename: file.name,
+                        filesize: file.size
+                    });
+                    console.log('✅ PDF data saved to backend with user association');
+                } catch (backendError) {
+                    console.warn('⚠️ Could not save to backend (continuing anyway):', backendError);
                 }
                 
                 updateFilesList();

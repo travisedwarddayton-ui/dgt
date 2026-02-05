@@ -142,6 +142,11 @@ def use_case_aresgroup():
     """Serve the ARES GROUP use case detail page"""
     return send_from_directory('static', 'use-case-aresgroup.html')
 
+@app.route('/blog-bureau-veritas-partnership.html')
+def blog_bureau_veritas():
+    """Serve the Bureau Veritas partnership blog post"""
+    return send_from_directory('static', 'blog-bureau-veritas-partnership.html')
+
 @app.route('/api/health', methods=['GET'])
 def health_check():
     """Health check endpoint"""

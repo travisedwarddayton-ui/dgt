@@ -212,12 +212,8 @@ function renderAnalytics(analytics) {
             createTopVehiclesChart(analytics.top_performers);
         }
         
-        // Render map with delay
-        setTimeout(() => {
-            if (document.getElementById('dgtMap')) {
-                createDGTMap(analytics);
-            }
-        }, 500);
+        // MAP REMOVED - Not working in production
+        // TODO: Fix map data structure and re-enable later
         
         console.log('✅ Analytics rendered successfully');
         

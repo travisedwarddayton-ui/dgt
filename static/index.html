@@ -45,6 +45,25 @@
         // Global user state
         let currentUser = null;
         
+        // ===== LOCK CHARTS ON PAGE LOAD =====
+        // Lock all charts by default until authentication/subscription is verified
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('🔒 Locking all charts on initial page load');
+            const charts = [
+                'chartDistribucionTRA',
+                'chartElegibilidadGlobal',
+                'chartTopVehiculos',
+                'chartCategorias'
+            ];
+            
+            charts.forEach(chartId => {
+                const chartCard = document.getElementById(chartId);
+                if (chartCard) {
+                    chartCard.classList.add('locked');
+                }
+            });
+        });
+        
         // ===== GOOGLE AUTHENTICATION FUNCTIONS =====
         
         async function signInWithGoogle() {
@@ -176,14 +195,43 @@
         // ===== SUBSCRIPTION MANAGEMENT =====
         
         // Check if user has active subscription
-        function hasActiveSubscription() {
-            // For now, all authenticated users get access
-            // In the future, check subscription status from backend
-            return currentUser !== null;
+        async function hasActiveSubscription() {
+            // Anonymous users never have subscriptions
+            if (!currentUser) {
+                return false;
+            }
+            
+            // Check subscription status from backend
+            try {
+                const response = await fetch(
+                    `${API_BASE}/subscription/status?user_id=${currentUser.uid}`,
+                    {
+                        headers: {
+                            'X-Session-ID': SESSION_ID
+                        }
+                    }
+                );
+                
+                const data = await response.json();
+                
+                if (data.success && data.is_active) {
+                    console.log('✅ User has active subscription:', data.plan);
+                    return true;
+                }
+                
+                console.log('ℹ️ User does not have active subscription');
+                return false;
+                
+            } catch (error) {
+                console.error('❌ Error checking subscription:', error);
+                // On error, default to no subscription (locked state)
+                return false;
+            }
+        }
         }
         
         // Update chart lock state based on subscription
-        function updateChartLockState() {
+        async function updateChartLockState() {
             const charts = [
                 'chartDistribucionTRA',
                 'chartElegibilidadGlobal', 
@@ -191,7 +239,7 @@
                 'chartCategorias'
             ];
             
-            const isSubscribed = hasActiveSubscription();
+            const isSubscribed = await hasActiveSubscription();
             
             charts.forEach(chartId => {
                 const chartCard = document.getElementById(chartId);
@@ -2093,6 +2141,18 @@
 
         // Load Analytics Data
         async function loadAnalyticsData() {
+            // CRITICAL: Check subscription status and update chart locks
+            const isSubscribed = await hasActiveSubscription();
+            
+            if (!isSubscribed) {
+                // Lock charts for non-subscribed users
+                lockAnalyticsCharts();
+            } else {
+                // Unlock charts for subscribed users
+                updateChartLockState();
+            }
+            
+            // Load the actual analytics data
             if (typeof loadAnalyticsV2 === 'function') {
                 loadAnalyticsV2();
             }
@@ -2485,17 +2545,6 @@
                 console.error('Check subscription error:', error);
                 return false;
             }
-        }
-        
-        async function hasActiveSubscription() {
-            // Check if user is authenticated and has active subscription
-            if (!currentUser) {
-                return false;
-            }
-            
-            // Check subscription status from backend
-            const isSubscribed = await checkSubscriptionStatus();
-            return isSubscribed;
         }
         
         // Close modal when clicking outside

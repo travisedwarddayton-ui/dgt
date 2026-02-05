@@ -1046,6 +1046,12 @@
                     body: formData
                 });
 
+                // Check if response is JSON or HTML
+                const contentType = response.headers.get('content-type');
+                if (!contentType || !contentType.includes('application/json')) {
+                    throw new Error('API backend not available. Please use the development environment for PDF upload functionality.');
+                }
+
                 const data = await response.json();
                 
                 if (data.success) {
@@ -1062,7 +1068,7 @@
                 }
             } catch (error) {
                 console.error('Upload error:', error);
-                alert('Error al subir el archivo');
+                alert('⚠️ Función de subida no disponible\n\nLa funcionalidad de subida de PDFs requiere el backend API que aún no está desplegado en producción.\n\nPor favor, utiliza las funciones de Analytics y Casos de Uso disponibles.');
             }
         }
 

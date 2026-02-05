@@ -14,7 +14,7 @@ echo ""
 PROJECT_ID="dgtparser"
 SERVICE_NAME="ayudaselectricas-api"
 REGION="europe-west1"
-APP_DIR="/home/user/cae_calculator"
+APP_DIR="$(pwd)"  # Use current directory instead of hardcoded path
 
 # Colors for output
 GREEN='\033[0;32m'

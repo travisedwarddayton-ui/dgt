@@ -787,6 +787,19 @@
                 dashboardData = data.dashboard;
                 console.log('✅ Dashboard data loaded:', dashboardData);
 
+                // Check if there's any vehicle data
+                const hasVehicles = dashboardData.fleet_overview && 
+                                   dashboardData.fleet_overview.total_vehicles > 0;
+                
+                if (!hasVehicles) {
+                    console.warn('⚠️ No vehicle data available for this session');
+                    showError(
+                        data.message || 'No hay datos de vehículos disponibles. Por favor, sube un archivo DGT primero desde la página principal.',
+                        false
+                    );
+                    return;
+                }
+
                 // Render dashboard
                 renderDashboard();
                 
@@ -829,26 +842,26 @@
 
         // Render KPI Cards
         function renderKPIs() {
-            const fleet = dashboardData.fleet_overview;
-            const km = dashboardData.kilometraje_analysis;
-            const fraud = dashboardData.fraud_indicators;
-            const maintenance = dashboardData.maintenance_planning;
+            const fleet = dashboardData.fleet_overview || {};
+            const km = dashboardData.kilometraje_analysis || {};
+            const fraud = dashboardData.fraud_indicators || {};
+            const maintenance = dashboardData.maintenance_planning || {};
 
-            document.getElementById('kpiTotalVehicles').textContent = fleet.total_vehicles.toLocaleString();
+            document.getElementById('kpiTotalVehicles').textContent = (fleet.total_vehicles || 0).toLocaleString();
             document.getElementById('kpiAvgDiscrepancy').textContent = (km.avg_discrepancy_pct || 0).toFixed(1) + '%';
-            document.getElementById('kpiHighRisk').textContent = fraud.high_risk_count;
+            document.getElementById('kpiHighRisk').textContent = fraud.high_risk_count || 0;
             
-            const totalAlerts = maintenance.itv_vencidas + maintenance.itv_proximas + maintenance.neumaticos_alto;
+            const totalAlerts = (maintenance.itv_vencidas || 0) + (maintenance.itv_proximas || 0) + (maintenance.neumaticos_alto || 0);
             document.getElementById('kpiMaintenanceAlerts').textContent = totalAlerts;
         }
 
         // Render Alert Cards
         function renderAlerts() {
-            const maintenance = dashboardData.maintenance_planning;
+            const maintenance = dashboardData.maintenance_planning || {};
             
-            document.getElementById('alertItvVencidas').textContent = maintenance.itv_vencidas;
-            document.getElementById('alertItvProximas').textContent = maintenance.itv_proximas;
-            document.getElementById('alertNeumaticos').textContent = maintenance.neumaticos_alto;
+            document.getElementById('alertItvVencidas').textContent = maintenance.itv_vencidas || 0;
+            document.getElementById('alertItvProximas').textContent = maintenance.itv_proximas || 0;
+            document.getElementById('alertNeumaticos').textContent = maintenance.neumaticos_alto || 0;
         }
 
         // Render Charts
@@ -861,7 +874,8 @@
         // Kilometraje Real vs Declarado Chart
         function renderKmComparisonChart() {
             const ctx = document.getElementById('kmComparisonChart').getContext('2d');
-            const discrepancies = dashboardData.kilometraje_analysis.top_discrepancies.slice(0, 10);
+            const km = dashboardData.kilometraje_analysis || {};
+            const discrepancies = (km.top_discrepancies || []).slice(0, 10);
 
             const labels = discrepancies.map(d => d.matricula);
             const kmDeclared = discrepancies.map(d => d.km_declared);
@@ -929,7 +943,8 @@
         // Fraud Distribution Chart
         function renderFraudDistributionChart() {
             const ctx = document.getElementById('fraudDistributionChart').getContext('2d');
-            const fraud = dashboardData.fraud_indicators;
+            const fraud = dashboardData.fraud_indicators || {};
+            const fleet = dashboardData.fleet_overview || {};
 
             if (charts.fraudDistribution) {
                 charts.fraudDistribution.destroy();
@@ -940,8 +955,11 @@
                 data: {
                     labels: ['Alto Riesgo', 'Riesgo Medio', 'Bajo Riesgo'],
                     datasets: [{
-                        data: [fraud.high_risk_count, fraud.medium_risk_count, 
-                               dashboardData.fleet_overview.total_vehicles - fraud.high_risk_count - fraud.medium_risk_count],
+                        data: [
+                            fraud.high_risk_count || 0, 
+                            fraud.medium_risk_count || 0, 
+                            (fleet.total_vehicles || 0) - (fraud.high_risk_count || 0) - (fraud.medium_risk_count || 0)
+                        ],
                         backgroundColor: [
                             'rgba(239, 68, 68, 0.8)',
                             'rgba(245, 158, 11, 0.8)',
@@ -979,7 +997,7 @@
         // Discrepancy Types Chart
         function renderDiscrepancyTypesChart() {
             const ctx = document.getElementById('discrepancyTypesChart').getContext('2d');
-            const km = dashboardData.kilometraje_analysis;
+            const km = dashboardData.kilometraje_analysis || {};
 
             // Count discrepancy types
             const types = {
@@ -989,7 +1007,7 @@
                 'Manipulación Posible': 0
             };
 
-            km.top_discrepancies.forEach(d => {
+            (km.top_discrepancies || []).forEach(d => {
                 if (d.category in types) {
                     types[d.category]++;
                 }
@@ -1050,7 +1068,8 @@
             const tbody = document.getElementById('discrepanciesTableBody');
             tbody.innerHTML = '';
 
-            const discrepancies = dashboardData.kilometraje_analysis.top_discrepancies.slice(0, 10);
+            const km = dashboardData.kilometraje_analysis || {};
+            const discrepancies = (km.top_discrepancies || []).slice(0, 10);
 
             discrepancies.forEach(d => {
                 const row = document.createElement('tr');
@@ -1084,7 +1103,8 @@
             const tbody = document.getElementById('maintenanceTableBody');
             tbody.innerHTML = '';
 
-            const alerts = dashboardData.maintenance_planning.priority_alerts.slice(0, 15);
+            const maintenance = dashboardData.maintenance_planning || {};
+            const alerts = (maintenance.priority_alerts || []).slice(0, 15);
 
             alerts.forEach(alert => {
                 const row = document.createElement('tr');
@@ -1109,11 +1129,11 @@
 
         // Render CAE Summary
         function renderCAESummary() {
-            const cae = dashboardData.cae_readiness;
+            const cae = dashboardData.cae_readiness || {};
             
-            document.getElementById('caeReady').textContent = cae.vehicles_ready;
-            document.getElementById('caeNeedCorrection').textContent = cae.vehicles_need_correction;
-            document.getElementById('caeReadiness').textContent = cae.readiness_pct.toFixed(0) + '%';
+            document.getElementById('caeReady').textContent = cae.vehicles_ready || 0;
+            document.getElementById('caeNeedCorrection').textContent = cae.vehicles_need_correction || 0;
+            document.getElementById('caeReadiness').textContent = (cae.readiness_pct || 0).toFixed(0) + '%';
             document.getElementById('caeEstimated').textContent = '€' + (cae.estimated_total_cae || 0).toLocaleString();
         }
 

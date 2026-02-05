@@ -1030,28 +1030,67 @@
         }
 
         .whatsapp-button {
-            background: white;
-            color: #10b981;
-            border: none;
-            padding: 20px 50px;
-            font-size: 1.3em;
-            font-weight: 700;
-            border-radius: 12px;
+            background: linear-gradient(135deg, #6B46C1 0%, #9333EA 50%, #A855F7 100%);
+            color: white;
+            border: 3px solid #FFD700;
+            padding: 25px 60px;
+            font-size: 1.5em;
+            font-weight: 800;
+            border-radius: 16px;
             cursor: pointer;
-            transition: all 0.3s;
-            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            transition: all 0.4s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+            box-shadow: 0 10px 40px rgba(107, 70, 193, 0.5), 0 0 20px rgba(255, 215, 0, 0.3);
             display: inline-flex;
             align-items: center;
             gap: 15px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            position: relative;
+            overflow: hidden;
+            animation: subscribeGlow 2s ease-in-out infinite;
+        }
+
+        .whatsapp-button::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: linear-gradient(45deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+            transform: rotate(45deg);
+            animation: shimmer 3s linear infinite;
+        }
+
+        @keyframes shimmer {
+            0% { transform: translateX(-100%) translateY(-100%) rotate(45deg); }
+            100% { transform: translateX(100%) translateY(100%) rotate(45deg); }
+        }
+
+        @keyframes subscribeGlow {
+            0%, 100% { box-shadow: 0 10px 40px rgba(107, 70, 193, 0.5), 0 0 20px rgba(255, 215, 0, 0.3); }
+            50% { box-shadow: 0 10px 50px rgba(107, 70, 193, 0.8), 0 0 30px rgba(255, 215, 0, 0.6); }
         }
 
         .whatsapp-button:hover {
-            transform: translateY(-5px);
-            box-shadow: 0 15px 40px rgba(0, 0, 0, 0.3);
+            transform: translateY(-8px) scale(1.05);
+            box-shadow: 0 20px 60px rgba(107, 70, 193, 0.7), 0 0 40px rgba(255, 215, 0, 0.5);
+            border-color: #FFC107;
+        }
+
+        .whatsapp-button:active {
+            transform: translateY(-4px) scale(1.02);
         }
 
         .whatsapp-icon {
-            font-size: 1.5em;
+            font-size: 1.8em;
+            filter: drop-shadow(0 0 10px rgba(255, 215, 0, 0.8));
+            animation: iconPulse 1.5s ease-in-out infinite;
+        }
+
+        @keyframes iconPulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.2); }
         }
 
         /* Step 3: Analytics */
@@ -1757,11 +1796,11 @@
 
             <!-- Subscription Section -->
             <div class="whatsapp-section" style="margin-bottom: 30px;">
-                <h2 style="margin-bottom: 15px;">💬 Compartir Informe Completo</h2>
-                <p style="margin-bottom: 25px; opacity: 0.9;">Envía el análisis detallado con todas las métricas por WhatsApp</p>
+                <h2 style="margin-bottom: 15px;">🌟 Desbloquea Todas las Funciones Premium</h2>
+                <p style="margin-bottom: 25px; opacity: 0.9; font-size: 1.1em; font-weight: 600;">Accede a análisis completos, exportaciones ilimitadas, gráficos avanzados y mucho más</p>
                 <button class="whatsapp-button" onclick="showSubscriptionPrompt()">
-                    <span class="whatsapp-icon">📱</span>
-                    Enviar Análisis Completo
+                    <span class="whatsapp-icon">👑</span>
+                    Suscribirse Ahora
                 </button>
             </div>
 

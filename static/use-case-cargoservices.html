@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Caso de Uso: CARGO SERVICES GROUP - ayudaselectricas.AI</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+            color: #e2e8f0;
+            line-height: 1.6;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        /* Header Section */
+        .header {
+            text-align: center;
+            margin-bottom: 40px;
+            padding: 40px 20px;
+            background: linear-gradient(135deg, rgba(239, 68, 68, 0.2), rgba(220, 38, 38, 0.1));
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            border: 1px solid rgba(239, 68, 68, 0.3);
+        }
+
+        .header h1 {
+            font-size: 3rem;
+            background: linear-gradient(135deg, #ef4444, #dc2626);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 10px;
+        }
+
+        .industry-badge {
+            display: inline-block;
+            padding: 8px 20px;
+            background: rgba(239, 68, 68, 0.2);
+            border-radius: 20px;
+            font-size: 0.9rem;
+            color: #fca5a5;
+            margin-top: 10px;
+        }
+
+        /* Stats Grid */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 40px;
+        }
+
+        .stat-card {
+            background: rgba(15, 23, 42, 0.6);
+            backdrop-filter: blur(10px);
+            padding: 30px;
+            border-radius: 15px;
+            border: 1px solid rgba(239, 68, 68, 0.3);
+            text-align: center;
+            transition: all 0.3s ease;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-5px);
+            border-color: #ef4444;
+            box-shadow: 0 10px 30px rgba(239, 68, 68, 0.3);
+        }
+
+        .stat-value {
+            font-size: 2.5rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, #ef4444, #dc2626);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 10px;
+        }
+
+        .stat-label {
+            color: #94a3b8;
+            font-size: 0.95rem;
+        }
+
+        /* Content Sections */
+        .section {
+            background: rgba(15, 23, 42, 0.6);
+            backdrop-filter: blur(10px);
+            padding: 40px;
+            border-radius: 15px;
+            border: 1px solid rgba(239, 68, 68, 0.2);
+            margin-bottom: 30px;
+        }
+
+        .section h2 {
+            color: #ef4444;
+            font-size: 1.8rem;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .section h3 {
+            color: #fca5a5;
+            font-size: 1.3rem;
+            margin-top: 25px;
+            margin-bottom: 15px;
+        }
+
+        .section ul {
+            list-style: none;
+            padding-left: 0;
+        }
+
+        .section ul li {
+            padding: 10px 0;
+            padding-left: 30px;
+            position: relative;
+            color: #cbd5e1;
+        }
+
+        .section ul li:before {
+            content: "✓";
+            position: absolute;
+            left: 0;
+            color: #ef4444;
+            font-weight: bold;
+            font-size: 1.2rem;
+        }
+
+        /* Technologies Section */
+        .tech-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .tech-tag {
+            padding: 8px 16px;
+            background: rgba(239, 68, 68, 0.1);
+            border: 1px solid rgba(239, 68, 68, 0.3);
+            border-radius: 20px;
+            font-size: 0.85rem;
+            color: #fca5a5;
+            transition: all 0.3s ease;
+        }
+
+        .tech-tag:hover {
+            background: rgba(239, 68, 68, 0.2);
+            border-color: #ef4444;
+        }
+
+        /* Contact Section */
+        .contact-card {
+            background: linear-gradient(135deg, rgba(239, 68, 68, 0.1), rgba(220, 38, 38, 0.05));
+            padding: 30px;
+            border-radius: 15px;
+            border: 1px solid rgba(239, 68, 68, 0.3);
+            margin-top: 20px;
+        }
+
+        .contact-info {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-top: 20px;
+        }
+
+        .contact-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: #cbd5e1;
+        }
+
+        .contact-item i {
+            color: #ef4444;
+            font-size: 1.2rem;
+        }
+
+        .contact-item a {
+            color: #ef4444;
+            text-decoration: none;
+            transition: color 0.3s ease;
+        }
+
+        .contact-item a:hover {
+            color: #fca5a5;
+        }
+
+        /* CTA Buttons */
+        .cta-container {
+            display: flex;
+            gap: 20px;
+            margin-top: 30px;
+            flex-wrap: wrap;
+        }
+
+        .cta-button {
+            padding: 15px 30px;
+            background: linear-gradient(135deg, #ef4444, #dc2626);
+            color: white;
+            text-decoration: none;
+            border-radius: 10px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .cta-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 30px rgba(239, 68, 68, 0.4);
+        }
+
+        .cta-button.secondary {
+            background: rgba(239, 68, 68, 0.2);
+            border: 1px solid #ef4444;
+        }
+
+        /* Back Button */
+        .back-button {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            padding: 12px 24px;
+            background: rgba(239, 68, 68, 0.1);
+            border: 1px solid rgba(239, 68, 68, 0.3);
+            color: #ef4444;
+            text-decoration: none;
+            border-radius: 10px;
+            margin-bottom: 30px;
+            transition: all 0.3s ease;
+        }
+
+        .back-button:hover {
+            background: rgba(239, 68, 68, 0.2);
+            border-color: #ef4444;
+        }
+
+        /* Responsive Design */
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 2rem;
+            }
+            
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .section {
+                padding: 20px;
+            }
+            
+            .cta-container {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <a href="/use-cases.html" class="back-button">
+            <i class="fas fa-arrow-left"></i>
+            Volver a Casos de Uso
+        </a>
+
+        <!-- Header -->
+        <div class="header">
+            <h1>CARGO SERVICES GROUP</h1>
+            <div class="industry-badge">🚛 LOGÍSTICA INTERNACIONAL</div>
+            <p style="margin-top: 20px; font-size: 1.1rem;">Líder global en freight forwarding con 36 años de experiencia en transporte internacional</p>
+        </div>
+
+        <!-- Stats Grid -->
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-value">€190K</div>
+                <div class="stat-label">Ahorro Anual Estimado CAE</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value">100+</div>
+                <div class="stat-label">Vehículos en Flota</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value">90%</div>
+                <div class="stat-label">Vehículos Elegibles TRA</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value">9</div>
+                <div class="stat-label">Oficinas Internacionales</div>
+            </div>
+        </div>
+
+        <!-- About Section -->
+        <div class="section">
+            <h2><i class="fas fa-building"></i> Sobre CARGO SERVICES GROUP</h2>
+            <p>Fundada en <strong>Madrid en marzo de 1988</strong>, CARGO SERVICES GROUP es una empresa líder en el sector de freight forwarding y logística internacional con presencia global. Con más de <strong>36 años de experiencia</strong>, la compañía se especializa en ofrecer servicios personalizados de transporte aéreo, marítimo y terrestre, así como gestión aduanera, almacenamiento y gestión de proyectos especiales.</p>
+            
+            <h3>Presencia Internacional</h3>
+            <p>CARGO SERVICES GROUP cuenta con <strong>9 oficinas estratégicamente ubicadas</strong>:</p>
+            <ul>
+                <li><strong>España:</strong> Madrid (sede central), Barcelona, Pamplona, Comillas, Reus</li>
+                <li><strong>América:</strong> Ciudad de México (México), Ciudad de Panamá (Panamá), Santo Domingo (República Dominicana), Santiago (Chile)</li>
+                <li><strong>Europa:</strong> Gdynia (Polonia)</li>
+                <li><strong>Caribe:</strong> La Habana (Cuba)</li>
+            </ul>
+
+            <h3>Equipo y Capacidad</h3>
+            <ul>
+                <li><strong>107 empleados</strong> altamente cualificados</li>
+                <li>Equipo con formación continua en logística internacional</li>
+                <li>Personal multilingüe para atención global</li>
+                <li>Red de agentes en todo el mundo</li>
+            </ul>
+
+            <h3>Certificación de Calidad</h3>
+            <p>Certificación <strong>ISO 9001 desde 1997</strong>, demostrando su compromiso con la excelencia en el servicio y la satisfacción del cliente.</p>
+        </div>
+
+        <!-- Challenge Section -->
+        <div class="section">
+            <h2><i class="fas fa-exclamation-triangle"></i> El Desafío</h2>
+            <p>Como empresa líder en logística internacional con una flota de más de <strong>100 vehículos</strong> operando en rutas internacionales, CARGO SERVICES GROUP enfrentaba varios desafíos críticos:</p>
+            
+            <h3>Gestión de Flota Compleja</h3>
+            <ul>
+                <li>Flota diversificada con vehículos de diferentes categorías (camiones, furgonetas, vehículos especializados)</li>
+                <li>Operaciones en múltiples países con diferentes regulaciones</li>
+                <li>Necesidad de optimizar costes operativos en todas las rutas</li>
+            </ul>
+
+            <h3>Presión de Sostenibilidad</h3>
+            <ul>
+                <li>Compromisos de Responsabilidad Social Corporativa (RSC) con desarrollo sostenible</li>
+                <li>Clientes corporativos exigiendo prácticas logísticas más verdes</li>
+                <li>Regulaciones ambientales cada vez más estrictas en Europa</li>
+                <li>Necesidad de reducir huella de carbono en operaciones internacionales</li>
+            </ul>
+
+            <h3>Oportunidades de Subvenciones No Identificadas</h3>
+            <ul>
+                <li>Desconocimiento de elegibilidad para ayudas CAE en España</li>
+                <li>Falta de visibilidad sobre potencial de electrificación de flota</li>
+                <li>Complejidad de identificar vehículos elegibles para subvenciones TRA</li>
+                <li>Tiempo limitado del equipo directivo para investigar ayudas disponibles</li>
+            </ul>
+
+            <h3>Planificación Estratégica de Renovación</h3>
+            <ul>
+                <li>Necesidad de planificar inversiones en nueva flota con visión a largo plazo</li>
+                <li>Evaluación de viabilidad económica de transición a vehículos eléctricos</li>
+                <li>Gestión de ITV y mantenimiento para flota de más de 100 vehículos</li>
+            </ul>
+        </div>
+
+        <!-- Solution Section -->
+        <div class="section">
+            <h2><i class="fas fa-lightbulb"></i> La Solución: ayudaselectricas.AI</h2>
+            <p>Miguel Fernández, <strong>BDM Iberia - Sales Manager</strong>, descubrió ayudaselectricas.AI como la herramienta perfecta para identificar oportunidades de optimización de flota y acceso a subvenciones:</p>
+            
+            <h3>Análisis Integral de Flota</h3>
+            <ul>
+                <li><strong>Análisis automatizado</strong> de 100+ vehículos mediante códigos TRA</li>
+                <li><strong>Identificación instantánea</strong> de elegibilidad para ayudas CAE</li>
+                <li><strong>Cálculo personalizado</strong> de subvenciones por vehículo</li>
+                <li><strong>Dashboard de analytics</strong> con métricas clave de flota</li>
+            </ul>
+
+            <h3>Planificación de Electrificación</h3>
+            <ul>
+                <li><strong>Mapa interactivo de ITV</strong> con 34 estaciones en España</li>
+                <li><strong>ROI claro</strong> para decisiones de inversión en vehículos eléctricos</li>
+                <li><strong>Simulaciones de ahorro</strong> por electrificación de rutas específicas</li>
+                <li><strong>Análisis de viabilidad</strong> para diferentes tipos de vehículos</li>
+            </ul>
+
+            <h3>Reportes Ejecutivos Instantáneos</h3>
+            <ul>
+                <li><strong>Informes vía WhatsApp</strong> para compartir con equipo directivo</li>
+                <li><strong>Documentación técnica</strong> para presentar a CFO/CEO</li>
+                <li><strong>Análisis de impacto ambiental</strong> (reducción CO₂)</li>
+                <li><strong>Proyecciones financieras</strong> a 3-5 años</li>
+            </ul>
+
+            <h3>Soporte Multiubicación</h3>
+            <ul>
+                <li><strong>Gestión centralizada</strong> de análisis para oficinas en España</li>
+                <li><strong>Replicabilidad</strong> del modelo en otros países (México, Panamá)</li>
+                <li><strong>Base de datos unificada</strong> de elegibilidad por país</li>
+            </ul>
+        </div>
+
+        <!-- Results Section -->
+        <div class="section">
+            <h2><i class="fas fa-chart-line"></i> Resultados e Impacto</h2>
+            
+            <h3>Ahorro Económico Identificado</h3>
+            <ul>
+                <li><strong>€190,000+</strong> en subvenciones CAE identificadas para flota española</li>
+                <li><strong>90+ vehículos elegibles</strong> (90% de la flota en España)</li>
+                <li><strong>€2,100 promedio</strong> por vehículo en ayudas disponibles</li>
+                <li><strong>ROI positivo</strong> en menos de 2 años para electrificación parcial</li>
+            </ul>
+
+            <h3>Impacto en Sostenibilidad</h3>
+            <ul>
+                <li><strong>Visibilidad clara</strong> de ruta hacia flota zero-emisiones</li>
+                <li><strong>Plan de electrificación</strong> presentado a dirección con datos reales</li>
+                <li><strong>Alineación</strong> con objetivos de RSC corporativa</li>
+                <li><strong>Ventaja competitiva</strong> en licitaciones con criterios ambientales</li>
+            </ul>
+
+            <h3>Eficiencia Operativa</h3>
+            <ul>
+                <li><strong>Tiempo de análisis:</strong> De semanas → 15 minutos</li>
+                <li><strong>Gestión de ITV simplificada:</strong> Mapa con 34 estaciones disponibles</li>
+                <li><strong>Toma de decisiones acelerada:</strong> Datos en tiempo real para dirección</li>
+                <li><strong>Escalabilidad:</strong> Modelo replicable en oficinas internacionales</li>
+            </ul>
+
+            <h3>Ventaja Competitiva</h3>
+            <ul>
+                <li><strong>Liderazgo en sostenibilidad:</strong> Entre primeros freight forwarders en España con plan de electrificación</li>
+                <li><strong>Imagen corporativa:</strong> Refuerzo de compromiso con desarrollo sostenible</li>
+                <li><strong>Atracción de clientes:</strong> Empresas que priorizan proveedores verdes</li>
+                <li><strong>Preparación regulatoria:</strong> Adelantarse a futuras normativas ambientales</li>
+            </ul>
+        </div>
+
+        <!-- Technologies Section -->
+        <div class="section">
+            <h2><i class="fas fa-microchip"></i> Stack Tecnológico</h2>
+            <p>CARGO SERVICES GROUP utiliza tecnología moderna para optimizar sus operaciones:</p>
+            <div class="tech-tags">
+                <span class="tech-tag">Route 53</span>
+                <span class="tech-tag">Amazon SES</span>
+                <span class="tech-tag">Gmail</span>
+                <span class="tech-tag">Google Apps</span>
+                <span class="tech-tag">Amazon AWS</span>
+                <span class="tech-tag">Slack</span>
+                <span class="tech-tag">Trustpilot</span>
+                <span class="tech-tag">Facebook Widget</span>
+                <span class="tech-tag">Facebook Custom Audiences</span>
+                <span class="tech-tag">Google Tag Manager</span>
+                <span class="tech-tag">Nginx</span>
+                <span class="tech-tag">Mobile Friendly</span>
+                <span class="tech-tag">Reviews</span>
+            </div>
+        </div>
+
+        <!-- Services Section -->
+        <div class="section">
+            <h2><i class="fas fa-truck"></i> Servicios Principales</h2>
+            
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; margin-top: 20px;">
+                <div>
+                    <h3>Transporte Internacional</h3>
+                    <ul>
+                        <li>Transporte aéreo (Air Freight)</li>
+                        <li>Transporte marítimo (Ocean Freight)</li>
+                        <li>Transporte terrestre (Land Freight)</li>
+                        <li>Cross-Trade (operaciones triangulares)</li>
+                    </ul>
+                </div>
+
+                <div>
+                    <h3>Servicios Especializados</h3>
+                    <ul>
+                        <li>Gestión de proyectos especiales (OOG - Out of Gauge)</li>
+                        <li>Cross-Docking (consolidación de cargas)</li>
+                        <li>Almacenamiento y distribución</li>
+                        <li>Ingeniería de transporte</li>
+                    </ul>
+                </div>
+
+                <div>
+                    <h3>Servicios Complementarios</h3>
+                    <ul>
+                        <li>Agencia de aduanas</li>
+                        <li>Seguros de transporte</li>
+                        <li>Asesoramiento en comercio exterior</li>
+                        <li>Gestión de cadena de suministro</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- Contact Section -->
+        <div class="section">
+            <h2><i class="fas fa-address-card"></i> Información de Contacto</h2>
+            
+            <div class="contact-card">
+                <h3>Miguel Fernández</h3>
+                <p style="color: #fca5a5; font-size: 1.1rem; margin-bottom: 20px;">BDM Iberia - Sales Manager</p>
+                
+                <div class="contact-info">
+                    <div class="contact-item">
+                        <i class="fas fa-envelope"></i>
+                        <a href="mailto:m.fernandez@cargoservicesgroup.com">m.fernandez@cargoservicesgroup.com</a>
+                    </div>
+                    <div class="contact-item">
+                        <i class="fas fa-phone"></i>
+                        <a href="tel:+34914341820">+34 914 34 18 20</a>
+                    </div>
+                    <div class="contact-item">
+                        <i class="fab fa-linkedin"></i>
+                        <a href="https://es.linkedin.com/in/miguel-fernández-2177ab45" target="_blank">LinkedIn Profile</a>
+                    </div>
+                    <div class="contact-item">
+                        <i class="fas fa-globe"></i>
+                        <a href="https://www.cargoservicesgroup.com" target="_blank">cargoservicesgroup.com</a>
+                    </div>
+                </div>
+
+                <h3 style="margin-top: 30px;">Sede Central Madrid</h3>
+                <div class="contact-info">
+                    <div class="contact-item">
+                        <i class="fas fa-map-marker-alt"></i>
+                        <span>C/ Cavanilles, 45 - 28007 Madrid, España</span>
+                    </div>
+                    <div class="contact-item">
+                        <i class="fas fa-building"></i>
+                        <span>Madrid, Madrid, Spain</span>
+                    </div>
+                    <div class="contact-item">
+                        <i class="fab fa-linkedin"></i>
+                        <a href="https://www.linkedin.com/company/cargo-services-group" target="_blank">Company LinkedIn</a>
+                    </div>
+                    <div class="contact-item">
+                        <i class="fab fa-facebook"></i>
+                        <a href="https://www.facebook.com/Cargoservicesgroup/" target="_blank">Facebook Page</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- CTA Section -->
+        <div class="section">
+            <h2><i class="fas fa-rocket"></i> ¿Quieres Resultados Similares?</h2>
+            <p>Si tu empresa de logística tiene una flota de vehículos y quieres identificar oportunidades de ahorro y electrificación, ayudaselectricas.AI puede ayudarte.</p>
+            
+            <div class="cta-container">
+                <a href="https://dgtparser.web.app/" class="cta-button" target="_blank">
+                    <i class="fas fa-upload"></i>
+                    Analizar Mi Flota Ahora
+                </a>
+                <a href="mailto:travis.dayton@realtimedata.ai?subject=Consulta%20sobre%20ayudaselectricas.AI%20-%20CARGO%20SERVICES%20GROUP" class="cta-button secondary">
+                    <i class="fas fa-envelope"></i>
+                    Contactar Ventas
+                </a>
+                <a href="/use-cases.html" class="cta-button secondary">
+                    <i class="fas fa-arrow-left"></i>
+                    Ver Más Casos de Uso
+                </a>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

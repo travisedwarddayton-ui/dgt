@@ -132,6 +132,11 @@ def use_case_turicleta():
     """Serve the Turicleta use case detail page"""
     return send_from_directory('static', 'use-case-turicleta.html')
 
+@app.route('/use-case-cargoservices.html')
+def use_case_cargoservices():
+    """Serve the CARGO SERVICES GROUP use case detail page"""
+    return send_from_directory('static', 'use-case-cargoservices.html')
+
 @app.route('/api/health', methods=['GET'])
 def health_check():
     """Health check endpoint"""

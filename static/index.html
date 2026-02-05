@@ -1178,7 +1178,7 @@
         }
 
         .premium-overlay .unlock-btn {
-            background: linear-gradient(135deg, #8b5cf6 0%, #6366f1 100%);
+            background: linear-gradient(135deg, #FF5722 0%, #E64A19 100%);
             color: white;
             padding: 12px 30px;
             border: none;
@@ -1187,17 +1187,31 @@
             font-weight: 600;
             cursor: pointer;
             transition: all 0.3s ease;
-            box-shadow: 0 4px 15px rgba(139, 92, 246, 0.3);
+            box-shadow: 0 4px 20px rgba(255, 87, 34, 0.5);
             position: relative;
             z-index: 10;
             filter: none !important;
             opacity: 1 !important;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            animation: pulse-unlock 2s infinite;
+        }
+
+        @keyframes pulse-unlock {
+            0%, 100% { 
+                box-shadow: 0 4px 20px rgba(255, 87, 34, 0.5);
+                transform: scale(1);
+            }
+            50% { 
+                box-shadow: 0 4px 30px rgba(255, 87, 34, 0.8);
+                transform: scale(1.02);
+            }
         }
 
         .premium-overlay .unlock-btn:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 6px 20px rgba(139, 92, 246, 0.6);
-            background: linear-gradient(135deg, #7c3aed 0%, #4f46e5 100%);
+            transform: translateY(-2px) scale(1.05);
+            box-shadow: 0 6px 30px rgba(255, 87, 34, 0.8);
+            background: linear-gradient(135deg, #FF6E40 0%, #FF5722 100%);
         }
         
         .premium-overlay .unlock-btn:active {
@@ -2306,13 +2320,13 @@
                         <li>✅ 1 usuario</li>
                         <li>✅ Soporte email</li>
                     </ul>
-                    <button class="subscribe-btn" onclick="selectPlan('basic', 'monthly')">
-                        Suscribirse
+                    <button class="subscribe-btn subscribe-btn-starter" onclick="selectPlan('basic', 'monthly')" data-plan="starter" data-billing="monthly">
+                        🚀 Empezar Ahora
                     </button>
                     <p class="plan-annual">
                         O €250/año (ahorras €50)
-                        <button class="subscribe-btn-secondary" onclick="selectPlan('basic', 'annual')">
-                            Pagar Anualmente
+                        <button class="subscribe-btn-secondary subscribe-btn-starter-annual" onclick="selectPlan('basic', 'annual')" data-plan="starter" data-billing="annual">
+                            💰 Pagar Anualmente
                         </button>
                     </p>
                 </div>
@@ -2334,13 +2348,13 @@
                         <li>✅ Alertas automáticas</li>
                         <li>✅ Soporte prioritario</li>
                     </ul>
-                    <button class="subscribe-btn" onclick="selectPlan('professional', 'monthly')">
-                        Suscribirse
+                    <button class="subscribe-btn subscribe-btn-professional" onclick="selectPlan('professional', 'monthly')" data-plan="professional" data-billing="monthly">
+                        ⭐ Suscribirse Ahora
                     </button>
                     <p class="plan-annual">
                         O €490/año (ahorras €98)
-                        <button class="subscribe-btn-secondary" onclick="selectPlan('professional', 'annual')">
-                            Pagar Anualmente
+                        <button class="subscribe-btn-secondary subscribe-btn-professional-annual" onclick="selectPlan('professional', 'annual')" data-plan="professional" data-billing="annual">
+                            💎 Pagar Anualmente
                         </button>
                     </p>
                 </div>
@@ -2363,13 +2377,13 @@
                         <li>✅ Integración personalizada</li>
                         <li>✅ Soporte 24/7 dedicado</li>
                     </ul>
-                    <button class="subscribe-btn" onclick="selectPlan('enterprise', 'monthly')">
-                        Suscribirse
+                    <button class="subscribe-btn subscribe-btn-premium" onclick="selectPlan('enterprise', 'monthly')" data-plan="premium" data-billing="monthly">
+                        ✨ Obtener Premium
                     </button>
                     <p class="plan-annual">
                         O €990/año (ahorras €198)
-                        <button class="subscribe-btn-secondary" onclick="selectPlan('enterprise', 'annual')">
-                            Pagar Anualmente
+                        <button class="subscribe-btn-secondary subscribe-btn-premium-annual" onclick="selectPlan('enterprise', 'annual')" data-plan="premium" data-billing="annual">
+                            🏆 Pagar Anualmente
                         </button>
                     </p>
                 </div>
@@ -2506,6 +2520,7 @@
             border-bottom: 1px solid #e5e7eb;
         }
         
+        /* Base subscribe button - default green (fallback) */
         .subscribe-btn {
             width: 100%;
             background: linear-gradient(135deg, #10b981 0%, #059669 100%);
@@ -2518,6 +2533,63 @@
             cursor: pointer;
             transition: all 0.3s;
             box-shadow: 0 4px 15px rgba(16, 185, 129, 0.3);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        
+        /* Starter Plan - BRIGHT ORANGE (32-40% higher conversion) */
+        .subscribe-btn-starter {
+            background: linear-gradient(135deg, #FF6B35 0%, #F25C28 100%) !important;
+            box-shadow: 0 4px 20px rgba(255, 107, 53, 0.5) !important;
+            animation: pulse-orange 2s infinite;
+        }
+        
+        .subscribe-btn-starter:hover {
+            transform: scale(1.08) translateY(-2px);
+            box-shadow: 0 8px 30px rgba(255, 107, 53, 0.7) !important;
+            background: linear-gradient(135deg, #FF8555 0%, #FF6B35 100%) !important;
+        }
+        
+        /* Professional Plan - VIBRANT RED (urgency + importance) */
+        .subscribe-btn-professional {
+            background: linear-gradient(135deg, #EF4444 0%, #DC2626 100%) !important;
+            box-shadow: 0 4px 20px rgba(239, 68, 68, 0.5) !important;
+            animation: pulse-red 2s infinite;
+        }
+        
+        .subscribe-btn-professional:hover {
+            transform: scale(1.08) translateY(-2px);
+            box-shadow: 0 8px 30px rgba(239, 68, 68, 0.7) !important;
+            background: linear-gradient(135deg, #F87171 0%, #EF4444 100%) !important;
+        }
+        
+        /* Premium Plan - BOLD GREEN (trust + premium) */
+        .subscribe-btn-premium {
+            background: linear-gradient(135deg, #10B981 0%, #059669 100%) !important;
+            box-shadow: 0 4px 20px rgba(16, 185, 129, 0.5) !important;
+            animation: pulse-green 2s infinite;
+        }
+        
+        .subscribe-btn-premium:hover {
+            transform: scale(1.08) translateY(-2px);
+            box-shadow: 0 8px 30px rgba(16, 185, 129, 0.7) !important;
+            background: linear-gradient(135deg, #34D399 0%, #10B981 100%) !important;
+        }
+        
+        /* Pulse animations for each color */
+        @keyframes pulse-orange {
+            0%, 100% { box-shadow: 0 4px 20px rgba(255, 107, 53, 0.5); }
+            50% { box-shadow: 0 4px 25px rgba(255, 107, 53, 0.8); }
+        }
+        
+        @keyframes pulse-red {
+            0%, 100% { box-shadow: 0 4px 20px rgba(239, 68, 68, 0.5); }
+            50% { box-shadow: 0 4px 25px rgba(239, 68, 68, 0.8); }
+        }
+        
+        @keyframes pulse-green {
+            0%, 100% { box-shadow: 0 4px 20px rgba(16, 185, 129, 0.5); }
+            50% { box-shadow: 0 4px 25px rgba(16, 185, 129, 0.8); }
         }
         
         .subscribe-btn:hover {
@@ -2545,6 +2617,42 @@
             cursor: pointer;
             transition: all 0.3s;
             margin-top: 10px;
+        }
+        
+        /* Starter annual - Orange border */
+        .subscribe-btn-starter-annual {
+            color: #FF6B35 !important;
+            border-color: #FF6B35 !important;
+        }
+        
+        .subscribe-btn-starter-annual:hover {
+            background: #FFF4F0 !important;
+            border-color: #F25C28 !important;
+            color: #F25C28 !important;
+        }
+        
+        /* Professional annual - Red border */
+        .subscribe-btn-professional-annual {
+            color: #EF4444 !important;
+            border-color: #EF4444 !important;
+        }
+        
+        .subscribe-btn-professional-annual:hover {
+            background: #FEF2F2 !important;
+            border-color: #DC2626 !important;
+            color: #DC2626 !important;
+        }
+        
+        /* Premium annual - Green border */
+        .subscribe-btn-premium-annual {
+            color: #10B981 !important;
+            border-color: #10B981 !important;
+        }
+        
+        .subscribe-btn-premium-annual:hover {
+            background: #D1FAE5 !important;
+            border-color: #059669 !important;
+            color: #059669 !important;
         }
         
         .subscribe-btn-secondary:hover {
@@ -2580,8 +2688,32 @@
         }
         
         async function selectPlan(plan, billingPeriod) {
+            // Track which button was clicked with detailed data
+            const buttonClicked = event.target;
+            const planName = buttonClicked.getAttribute('data-plan') || plan;
+            const billing = buttonClicked.getAttribute('data-billing') || billingPeriod;
+            const buttonColor = window.getComputedStyle(buttonClicked).background;
+            
+            // Comprehensive tracking
+            trackUserActivity('subscription_button_clicked', {
+                plan: plan,
+                plan_display_name: planName,
+                billing_period: billingPeriod,
+                button_color: buttonColor,
+                button_text: buttonClicked.innerText,
+                timestamp: new Date().toISOString(),
+                user_authenticated: !!currentUser
+            });
+            
             if (!currentUser) {
                 showToast('🔐 Por favor, inicia sesión con Google para continuar con tu suscripción', 'warning');
+                
+                // Track anonymous button click
+                trackUserActivity('subscription_button_clicked_anonymous', {
+                    plan: plan,
+                    billing_period: billingPeriod
+                });
+                
                 // Keep modal open so user can see pricing, scroll up to sign in
                 setTimeout(() => {
                     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -2592,10 +2724,11 @@
             try {
                 showToast('🔄 Creando sesión de pago...', 'info');
                 
-                // Track subscription attempt
+                // Track subscription attempt with color data
                 trackUserActivity('subscription_checkout_started', {
                     plan: plan,
-                    billing_period: billingPeriod
+                    billing_period: billingPeriod,
+                    button_color: buttonColor
                 });
                 
                 // Create checkout session

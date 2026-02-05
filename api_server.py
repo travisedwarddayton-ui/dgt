@@ -39,7 +39,7 @@ STRIPE_WEBHOOK_SECRET = os.environ.get('STRIPE_WEBHOOK_SECRET', 'whsec_YOUR_SECR
 # Initialize Stripe
 stripe.api_key = STRIPE_SECRET_KEY
 
-# Subscription plans (prices in cents)
+# Subscription plans (prices in cents) - €25/€49/€99 structure
 SUBSCRIPTION_PLANS = {
     'free': {
         'name': 'Free',
@@ -57,42 +57,68 @@ SUBSCRIPTION_PLANS = {
             'dashboard_access': False
         }
     },
-    'premium': {
-        'name': 'Premium',
-        'price': 2900,  # €29.00/month
-        'price_id': 'price_premium_monthly',  # Replace with actual Stripe Price ID
+    'basic': {
+        'name': 'Starter',
+        'price': 2500,  # €25.00/month
+        'price_id': 'price_basic_monthly',  # Replace with actual Stripe Price ID
         'features': [
-            'Unlimited PDF uploads',
-            'Full analytics charts',
-            'Advanced insights',
-            'Upload history',
-            'Export to Excel/PDF',
-            'Priority support'
+            'Hasta 50 análisis/mes',
+            'Todos los gráficos desbloqueados',
+            'Historial de subidas (30 días)',
+            'Exportar a PDF',
+            '1 usuario',
+            'Soporte email'
         ],
         'limits': {
-            'monthly_uploads': -1,  # Unlimited
+            'monthly_uploads': 50,
             'analytics_access': True,
             'dashboard_access': True
         }
     },
+    'professional': {
+        'name': 'Professional',
+        'price': 4900,  # €49.00/month
+        'price_id': 'price_professional_monthly',  # Replace with actual Stripe Price ID
+        'features': [
+            'Análisis ilimitados',
+            'Asistente IA avanzado',
+            'Historial completo',
+            'Exportar a PDF/Excel',
+            'Hasta 5 usuarios',
+            'Alertas automáticas',
+            'Soporte prioritario'
+        ],
+        'limits': {
+            'monthly_uploads': -1,  # Unlimited
+            'analytics_access': True,
+            'dashboard_access': True,
+            'ai_assistant': True,
+            'users': 5
+        }
+    },
     'enterprise': {
-        'name': 'Enterprise',
+        'name': 'Premium',
         'price': 9900,  # €99.00/month
         'price_id': 'price_enterprise_monthly',  # Replace with actual Stripe Price ID
         'features': [
-            'Everything in Premium',
-            'API access',
-            'Bulk processing',
-            'White-label options',
-            'Custom integrations',
-            'Dedicated support'
+            'Todo de Professional',
+            'Agentes IA autónomos',
+            'Procesamiento por lotes',
+            'API REST completa',
+            'White-label personalizable',
+            'Usuarios ilimitados',
+            'Integración personalizada',
+            'Soporte 24/7 dedicado'
         ],
         'limits': {
             'monthly_uploads': -1,  # Unlimited
             'analytics_access': True,
             'dashboard_access': True,
             'api_access': True,
-            'bulk_processing': True
+            'bulk_processing': True,
+            'ai_agents': True,
+            'white_label': True,
+            'users': -1  # Unlimited
         }
     }
 }
@@ -1715,15 +1741,19 @@ def create_checkout_session():
         if not user_email or not user_id:
             return jsonify({'success': False, 'error': 'Missing user data'}), 400
         
-        # Define pricing based on plan
+        # Define pricing based on plan (€25, €49, €99)
         prices = {
-            'premium': {
-                'monthly': 'price_premium_monthly',  # Replace with actual Stripe Price ID
-                'annual': 'price_premium_annual'     # Replace with actual Stripe Price ID
+            'basic': {
+                'monthly': 'price_basic_monthly',      # €25/month Starter plan
+                'annual': 'price_basic_annual'         # €250/year
+            },
+            'professional': {
+                'monthly': 'price_professional_monthly',  # €49/month Professional plan
+                'annual': 'price_professional_annual'     # €490/year
             },
             'enterprise': {
-                'monthly': 'price_enterprise_monthly',
-                'annual': 'price_enterprise_annual'
+                'monthly': 'price_enterprise_monthly',    # €99/month Premium plan
+                'annual': 'price_enterprise_annual'       # €990/year
             }
         }
         

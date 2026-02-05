@@ -2534,13 +2534,18 @@
         // ============================================================
         
         function showSubscriptionPrompt() {
-            if (!currentUser) {
-                showToast('⚠️ Por favor, inicia sesión primero para suscribirte', 'warning');
-                return;
-            }
-            
+            // Show subscription modal directly - login required when selecting plan
             document.getElementById('subscriptionModal').style.display = 'block';
-            trackUserActivity('subscription_modal_opened');
+            
+            // Track activity (with or without user)
+            if (currentUser) {
+                trackUserActivity('subscription_modal_opened', {
+                    user_id: currentUser.uid,
+                    email: currentUser.email
+                });
+            } else {
+                trackUserActivity('subscription_modal_opened_anonymous');
+            }
         }
         
         function closeSubscriptionModal() {
@@ -2550,8 +2555,11 @@
         
         async function selectPlan(plan, billingPeriod) {
             if (!currentUser) {
-                showToast('⚠️ Debes iniciar sesión primero', 'warning');
-                closeSubscriptionModal();
+                showToast('🔐 Por favor, inicia sesión con Google para continuar con tu suscripción', 'warning');
+                // Keep modal open so user can see pricing, scroll up to sign in
+                setTimeout(() => {
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                }, 1000);
                 return;
             }
             

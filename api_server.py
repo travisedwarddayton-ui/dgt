@@ -9,6 +9,7 @@ from flask_cors import CORS
 import os
 import sys
 import uuid
+import stripe
 
 # Add the cae_calculator directory to Python path
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -27,6 +28,74 @@ CORS(app, supports_credentials=True)  # Enable CORS with credentials for session
 
 MONGO_URI = "REDACTED_DB_URL"
 DB_NAME = "cae_spain"
+
+# ===== STRIPE CONFIGURATION =====
+# For testing, use Stripe test keys (should be in environment variables in production)
+# Test keys start with "pk_test_" or "sk_test_"
+STRIPE_SECRET_KEY = os.environ.get('STRIPE_SECRET_KEY', 'sk_test_YOUR_KEY_HERE')
+STRIPE_PUBLISHABLE_KEY = os.environ.get('STRIPE_PUBLISHABLE_KEY', 'pk_test_YOUR_KEY_HERE')
+STRIPE_WEBHOOK_SECRET = os.environ.get('STRIPE_WEBHOOK_SECRET', 'whsec_YOUR_SECRET_HERE')
+
+# Initialize Stripe
+stripe.api_key = STRIPE_SECRET_KEY
+
+# Subscription plans (prices in cents)
+SUBSCRIPTION_PLANS = {
+    'free': {
+        'name': 'Free',
+        'price': 0,
+        'price_id': None,  # No Stripe price for free tier
+        'features': [
+            '3 PDF uploads per month',
+            'Basic vehicle analysis',
+            'Summary view access',
+            'Limited analytics'
+        ],
+        'limits': {
+            'monthly_uploads': 3,
+            'analytics_access': False,
+            'dashboard_access': False
+        }
+    },
+    'premium': {
+        'name': 'Premium',
+        'price': 2900,  # €29.00/month
+        'price_id': 'price_premium_monthly',  # Replace with actual Stripe Price ID
+        'features': [
+            'Unlimited PDF uploads',
+            'Full analytics charts',
+            'Advanced insights',
+            'Upload history',
+            'Export to Excel/PDF',
+            'Priority support'
+        ],
+        'limits': {
+            'monthly_uploads': -1,  # Unlimited
+            'analytics_access': True,
+            'dashboard_access': True
+        }
+    },
+    'enterprise': {
+        'name': 'Enterprise',
+        'price': 9900,  # €99.00/month
+        'price_id': 'price_enterprise_monthly',  # Replace with actual Stripe Price ID
+        'features': [
+            'Everything in Premium',
+            'API access',
+            'Bulk processing',
+            'White-label options',
+            'Custom integrations',
+            'Dedicated support'
+        ],
+        'limits': {
+            'monthly_uploads': -1,  # Unlimited
+            'analytics_access': True,
+            'dashboard_access': True,
+            'api_access': True,
+            'bulk_processing': True
+        }
+    }
+}
 
 def get_db():
     """Get database connection"""
@@ -1627,20 +1696,343 @@ def save_pdf_data():
         traceback.print_exc()
         return jsonify({'success': False, 'error': str(e)}), 500
 
+# ============================================================================
+# STRIPE SUBSCRIPTION ENDPOINTS
+# ============================================================================
+
+@app.route('/api/subscription/create-checkout-session', methods=['POST', 'OPTIONS'])
+def create_checkout_session():
+    """Create a Stripe checkout session for subscription"""
+    if request.method == 'OPTIONS':
+        return jsonify({'status': 'ok'}), 200
+    
+    try:
+        data = request.get_json()
+        user_email = data.get('email')
+        user_id = data.get('user_id')
+        plan = data.get('plan', 'premium')  # premium or enterprise
+        
+        if not user_email or not user_id:
+            return jsonify({'success': False, 'error': 'Missing user data'}), 400
+        
+        # Define pricing based on plan
+        prices = {
+            'premium': {
+                'monthly': 'price_premium_monthly',  # Replace with actual Stripe Price ID
+                'annual': 'price_premium_annual'     # Replace with actual Stripe Price ID
+            },
+            'enterprise': {
+                'monthly': 'price_enterprise_monthly',
+                'annual': 'price_enterprise_annual'
+            }
+        }
+        
+        billing_period = data.get('billing_period', 'monthly')  # monthly or annual
+        price_id = prices.get(plan, {}).get(billing_period)
+        
+        if not price_id:
+            return jsonify({'success': False, 'error': 'Invalid plan or billing period'}), 400
+        
+        # Create Stripe checkout session
+        checkout_session = stripe.checkout.Session.create(
+            customer_email=user_email,
+            payment_method_types=['card'],
+            line_items=[{
+                'price': price_id,
+                'quantity': 1,
+            }],
+            mode='subscription',
+            success_url=request.host_url + 'subscription-success?session_id={CHECKOUT_SESSION_ID}',
+            cancel_url=request.host_url + 'subscription-cancelled',
+            metadata={
+                'user_id': user_id,
+                'user_email': user_email,
+                'plan': plan,
+                'billing_period': billing_period
+            }
+        )
+        
+        log_user_activity(user_id, 'subscription_checkout_created', request)
+        
+        return jsonify({
+            'success': True,
+            'checkout_url': checkout_session.url,
+            'session_id': checkout_session.id
+        })
+        
+    except Exception as e:
+        print(f"⚠️ Create checkout session error: {e}")
+        import traceback
+        traceback.print_exc()
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
+@app.route('/api/subscription/webhook', methods=['POST'])
+def stripe_webhook():
+    """Handle Stripe webhook events"""
+    payload = request.data
+    sig_header = request.headers.get('Stripe-Signature')
+    webhook_secret = os.getenv('STRIPE_WEBHOOK_SECRET', '')
+    
+    try:
+        event = stripe.Webhook.construct_event(
+            payload, sig_header, webhook_secret
+        )
+    except ValueError as e:
+        print(f"⚠️ Invalid payload: {e}")
+        return jsonify({'success': False, 'error': 'Invalid payload'}), 400
+    except stripe.error.SignatureVerificationError as e:
+        print(f"⚠️ Invalid signature: {e}")
+        return jsonify({'success': False, 'error': 'Invalid signature'}), 400
+    
+    # Handle the event
+    if event['type'] == 'checkout.session.completed':
+        session = event['data']['object']
+        handle_successful_payment(session)
+    
+    elif event['type'] == 'customer.subscription.updated':
+        subscription = event['data']['object']
+        handle_subscription_updated(subscription)
+    
+    elif event['type'] == 'customer.subscription.deleted':
+        subscription = event['data']['object']
+        handle_subscription_cancelled(subscription)
+    
+    elif event['type'] == 'invoice.payment_succeeded':
+        invoice = event['data']['object']
+        handle_invoice_payment_succeeded(invoice)
+    
+    elif event['type'] == 'invoice.payment_failed':
+        invoice = event['data']['object']
+        handle_invoice_payment_failed(invoice)
+    
+    return jsonify({'success': True})
+
+
+def handle_successful_payment(session):
+    """Handle successful payment"""
+    try:
+        db = get_db()
+        user_id = session['metadata'].get('user_id')
+        user_email = session['metadata'].get('user_email')
+        plan = session['metadata'].get('plan', 'premium')
+        
+        # Get subscription details
+        subscription_id = session.get('subscription')
+        customer_id = session.get('customer')
+        
+        # Update user subscription in database
+        subscription_record = {
+            'user_id': user_id,
+            'email': user_email,
+            'plan': plan,
+            'stripe_customer_id': customer_id,
+            'stripe_subscription_id': subscription_id,
+            'status': 'active',
+            'created_at': datetime.now(),
+            'updated_at': datetime.now()
+        }
+        
+        db['subscriptions'].update_one(
+            {'user_id': user_id},
+            {'$set': subscription_record},
+            upsert=True
+        )
+        
+        print(f"✅ Subscription activated for {user_email}")
+        
+    except Exception as e:
+        print(f"⚠️ Handle successful payment error: {e}")
+        import traceback
+        traceback.print_exc()
+
+
+def handle_subscription_updated(subscription):
+    """Handle subscription update"""
+    try:
+        db = get_db()
+        subscription_id = subscription['id']
+        status = subscription['status']
+        
+        db['subscriptions'].update_one(
+            {'stripe_subscription_id': subscription_id},
+            {
+                '$set': {
+                    'status': status,
+                    'updated_at': datetime.now()
+                }
+            }
+        )
+        
+        print(f"✅ Subscription {subscription_id} updated to {status}")
+        
+    except Exception as e:
+        print(f"⚠️ Handle subscription updated error: {e}")
+
+
+def handle_subscription_cancelled(subscription):
+    """Handle subscription cancellation"""
+    try:
+        db = get_db()
+        subscription_id = subscription['id']
+        
+        db['subscriptions'].update_one(
+            {'stripe_subscription_id': subscription_id},
+            {
+                '$set': {
+                    'status': 'cancelled',
+                    'cancelled_at': datetime.now(),
+                    'updated_at': datetime.now()
+                }
+            }
+        )
+        
+        print(f"✅ Subscription {subscription_id} cancelled")
+        
+    except Exception as e:
+        print(f"⚠️ Handle subscription cancelled error: {e}")
+
+
+def handle_invoice_payment_succeeded(invoice):
+    """Handle successful invoice payment"""
+    try:
+        subscription_id = invoice.get('subscription')
+        print(f"✅ Invoice payment succeeded for subscription {subscription_id}")
+        
+    except Exception as e:
+        print(f"⚠️ Handle invoice payment succeeded error: {e}")
+
+
+def handle_invoice_payment_failed(invoice):
+    """Handle failed invoice payment"""
+    try:
+        subscription_id = invoice.get('subscription')
+        db = get_db()
+        
+        db['subscriptions'].update_one(
+            {'stripe_subscription_id': subscription_id},
+            {
+                '$set': {
+                    'status': 'payment_failed',
+                    'updated_at': datetime.now()
+                }
+            }
+        )
+        
+        print(f"⚠️ Invoice payment failed for subscription {subscription_id}")
+        
+    except Exception as e:
+        print(f"⚠️ Handle invoice payment failed error: {e}")
+
+
+@app.route('/api/subscription/status', methods=['GET', 'OPTIONS'])
+def get_subscription_status():
+    """Get user subscription status"""
+    if request.method == 'OPTIONS':
+        return jsonify({'status': 'ok'}), 200
+    
+    try:
+        user_id = request.args.get('user_id')
+        
+        if not user_id:
+            return jsonify({'success': False, 'error': 'Missing user_id'}), 400
+        
+        db = get_db()
+        subscription = db['subscriptions'].find_one({'user_id': user_id})
+        
+        if subscription:
+            return jsonify({
+                'success': True,
+                'has_subscription': True,
+                'plan': subscription.get('plan'),
+                'status': subscription.get('status'),
+                'is_active': subscription.get('status') == 'active'
+            })
+        else:
+            return jsonify({
+                'success': True,
+                'has_subscription': False,
+                'is_active': False
+            })
+        
+    except Exception as e:
+        print(f"⚠️ Get subscription status error: {e}")
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
+@app.route('/api/subscription/cancel', methods=['POST', 'OPTIONS'])
+def cancel_subscription():
+    """Cancel user subscription"""
+    if request.method == 'OPTIONS':
+        return jsonify({'status': 'ok'}), 200
+    
+    try:
+        data = request.get_json()
+        user_id = data.get('user_id')
+        
+        if not user_id:
+            return jsonify({'success': False, 'error': 'Missing user_id'}), 400
+        
+        db = get_db()
+        subscription = db['subscriptions'].find_one({'user_id': user_id})
+        
+        if not subscription:
+            return jsonify({'success': False, 'error': 'No subscription found'}), 404
+        
+        # Cancel subscription in Stripe
+        stripe_subscription_id = subscription.get('stripe_subscription_id')
+        if stripe_subscription_id:
+            stripe.Subscription.modify(
+                stripe_subscription_id,
+                cancel_at_period_end=True
+            )
+        
+        # Update database
+        db['subscriptions'].update_one(
+            {'user_id': user_id},
+            {
+                '$set': {
+                    'status': 'cancelling',
+                    'cancel_at_period_end': True,
+                    'updated_at': datetime.now()
+                }
+            }
+        )
+        
+        log_user_activity(user_id, 'subscription_cancelled', request)
+        
+        return jsonify({
+            'success': True,
+            'message': 'Subscription will be cancelled at the end of the billing period'
+        })
+        
+    except Exception as e:
+        print(f"⚠️ Cancel subscription error: {e}")
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
 if __name__ == '__main__':
     print("🚀 CAE Calculator REST API Server")
     print("=" * 70)
     print(f"📊 Database: {DB_NAME}")
     print(f"🌐 Endpoints available:")
-    print(f"   GET /api/health                    - Health check")
-    print(f"   GET /api/summary                   - Fleet summary")
-    print(f"   GET /api/vehicles                  - All vehicles")
-    print(f"   GET /api/vehicles/<matricula>      - Specific vehicle")
-    print(f"   GET /api/tra050/eligible           - Eligible vehicles")
-    print(f"   GET /api/tra050/not-eligible       - Not eligible vehicles")
-    print(f"   GET /api/tra050/top-opportunities  - Top opportunities")
-    print(f"   GET /api/tra_fichas                - TRA ficha catalog")
-    print(f"   GET /api/tra_fichas/<code>         - Specific ficha")
+    print(f"   GET  /api/health                           - Health check")
+    print(f"   GET  /api/summary                          - Fleet summary")
+    print(f"   GET  /api/vehicles                         - All vehicles")
+    print(f"   GET  /api/vehicles/<matricula>             - Specific vehicle")
+    print(f"   GET  /api/tra050/eligible                  - Eligible vehicles")
+    print(f"   GET  /api/tra050/not-eligible              - Not eligible vehicles")
+    print(f"   GET  /api/tra050/top-opportunities         - Top opportunities")
+    print(f"   GET  /api/tra_fichas                       - TRA ficha catalog")
+    print(f"   GET  /api/tra_fichas/<code>                - Specific ficha")
+    print(f"   POST /api/track                            - Track user activity")
+    print(f"   POST /api/save-pdf-data                    - Save PDF upload data")
+    print(f"   ")
+    print(f"💳 Stripe Subscription Endpoints:")
+    print(f"   POST /api/subscription/create-checkout-session  - Create checkout")
+    print(f"   POST /api/subscription/webhook             - Stripe webhook handler")
+    print(f"   GET  /api/subscription/status              - Get subscription status")
+    print(f"   POST /api/subscription/cancel              - Cancel subscription")
     print("=" * 70)
     print(f"\n🔗 Server starting on http://0.0.0.0:5000")
     print(f"📝 CORS enabled for cross-origin requests")

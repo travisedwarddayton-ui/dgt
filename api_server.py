@@ -74,6 +74,14 @@ def log_user_activity(session_id, activity_type, request_obj):
             'activity_type': activity_type,  # 'pdf_upload', 'page_view', 'api_call', etc.
             'timestamp': datetime.now(),
             
+            # ===== AUTHENTICATED USER DATA (Firebase Google OAuth) =====
+            'user_id': None,  # Firebase UID (will be set from request data)
+            'email': None,  # User email from Google
+            'display_name': None,  # User display name
+            'photo_url': None,  # User profile photo URL
+            'is_authenticated': False,  # Whether user is signed in
+            'auth_provider': None,  # 'google' or None
+            
             # Network Information
             'ip_address': ip_address,
             'ip_country': None,  # Can be enriched with GeoIP service
@@ -149,6 +157,19 @@ def log_user_activity(session_id, activity_type, request_obj):
             elif 'iOS' in user_agent or 'iPhone' in user_agent or 'iPad' in user_agent:
                 user_data['os'] = 'iOS'
         
+        # Extract authenticated user data from request body (if available)
+        try:
+            request_data = request_obj.get_json(silent=True) or {}
+            if request_data.get('is_authenticated'):
+                user_data['user_id'] = request_data.get('user_id')
+                user_data['email'] = request_data.get('email')
+                user_data['display_name'] = request_data.get('display_name')
+                user_data['photo_url'] = request_data.get('photo_url')
+                user_data['is_authenticated'] = True
+                user_data['auth_provider'] = request_data.get('auth_provider', 'google')
+        except Exception:
+            pass  # Request may not have JSON body
+        
         # Track uploaded files if this is a file upload
         if activity_type == 'pdf_upload' and request_obj.files:
             for file_key in request_obj.files:
@@ -181,7 +202,12 @@ def log_user_activity(session_id, activity_type, request_obj):
             'browser': user_data['browser'],
             'os': user_data['os'],
             'total_uploads': user_data['file_count'],
-            'total_upload_size': user_data['total_file_size']
+            'total_upload_size': user_data['total_file_size'],
+            # Authenticated user data
+            'user_id': user_data.get('user_id'),
+            'email': user_data.get('email'),
+            'display_name': user_data.get('display_name'),
+            'is_authenticated': user_data.get('is_authenticated', False)
         }
         
         # Update or insert session summary
@@ -344,6 +370,14 @@ def track_activity():
             
             # Server-side data (already logged)
             'ip_address': request.headers.get('X-Forwarded-For', request.remote_addr),
+            
+            # ===== AUTHENTICATED USER DATA (Google OAuth) =====
+            'user_id': client_data.get('user_id'),
+            'email': client_data.get('email'),
+            'display_name': client_data.get('display_name'),
+            'photo_url': client_data.get('photo_url'),
+            'is_authenticated': client_data.get('is_authenticated', False),
+            'auth_provider': client_data.get('auth_provider'),
             
             # Client-side device fingerprint
             'screen_resolution': client_data.get('screen_resolution'),

@@ -12,7 +12,22 @@
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     
-    <!-- Analytics Charts Script -->
+    <!-- CRITICAL: Define global variables BEFORE loading analytics script -->
+    <script>
+        // API Base URL - will be updated during deployment
+        const API_BASE = window.location.origin + '/api';
+        
+        // Session ID - create if not exists
+        let SESSION_ID = localStorage.getItem('cae_session_id');
+        if (!SESSION_ID) {
+            SESSION_ID = `session_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+            localStorage.setItem('cae_session_id', SESSION_ID);
+        }
+        
+        console.log('✅ Global variables initialized:', { API_BASE, SESSION_ID });
+    </script>
+    
+    <!-- Analytics Charts Script - loaded after global variables are defined -->
     <script src="/static/analytics_v2_loader_dgt_fixed.js" defer></script>
     
     <style>
@@ -867,16 +882,21 @@
 
     <script>
         // Session Management
-        let SESSION_ID = localStorage.getItem('cae_session_id');
-        if (!SESSION_ID) {
-            SESSION_ID = 'session_' + Date.now() + '_' + Math.random().toString(36).substring(7);
-            localStorage.setItem('cae_session_id', SESSION_ID);
-            console.log('🆕 Created new session:', SESSION_ID);
-        } else {
-            console.log('♻️  Loaded existing session:', SESSION_ID);
-        }
+        // NOTE: SESSION_ID and API_BASE are now defined in <head> section
+        // Keeping these lines for reference but they're redundant now
+        // let SESSION_ID = localStorage.getItem('cae_session_id');
+        // if (!SESSION_ID) {
+        //     SESSION_ID = 'session_' + Date.now() + '_' + Math.random().toString(36).substring(7);
+        //     localStorage.setItem('cae_session_id', SESSION_ID);
+        //     console.log('🆕 Created new session:', SESSION_ID);
+        // } else {
+        //     console.log('♻️  Loaded existing session:', SESSION_ID);
+        // }
 
-        const API_BASE = window.location.origin + '/api';
+        // const API_BASE = window.location.origin + '/api';
+        console.log('✅ Using global SESSION_ID:', SESSION_ID);
+        console.log('✅ Using global API_BASE:', API_BASE);
+        
         let uploadedFilesData = [];
 
         // Workflow Navigation

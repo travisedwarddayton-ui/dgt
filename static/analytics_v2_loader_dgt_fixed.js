@@ -485,7 +485,7 @@ async function createDGTMap(analytics) {
         return;
     }
     
-    console.log('🗺️ Initializing DGT Map...');
+    console.log('🗺️ Initializing DGT Map (CLIENT-SIDE)...');
     
     // Clean up existing map
     if (analyticsMap) {
@@ -496,16 +496,10 @@ async function createDGTMap(analytics) {
     mapContainer.innerHTML = '';
     
     try {
-        // Fetch vehicle data
-        const vehiclesResponse = await fetch(`${API_BASE}/vehicles?session_id=${SESSION_ID}`);
-        const vehiclesData = await vehiclesResponse.json();
+        // 🎯 CLIENT-SIDE: Use regional distribution from analytics
+        const regionalDist = analytics.regional_distribution || {};
         
-        if (!vehiclesData.success) {
-            console.error('❌ Failed to load vehicles for map');
-            return;
-        }
-        
-        console.log(`📊 Loaded ${vehiclesData.vehicles.length} vehicles for map`);
+        console.log(`📊 Using client-side data for ${Object.keys(regionalDist).length} stations`);
         
         // Initialize Leaflet map
         analyticsMap = L.map('mapContainer', {
@@ -514,8 +508,7 @@ async function createDGTMap(analytics) {
             zoomControl: true
         });
         
-        // Use OpenStreetMap as base (DGT doesn't provide public tile service)
-        // DGT's eTraffic is a web application, not a tile service
+        // Use OpenStreetMap as base
         L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
             attribution: '© OpenStreetMap contributors | © DGT - Dirección General de Tráfico',
             maxZoom: 18
@@ -523,18 +516,17 @@ async function createDGTMap(analytics) {
         
         console.log('✅ Base map tiles added');
         
-        // Prepare station data
-        const stationData = prepareStationData(vehiclesData.vehicles);
-        console.log(`📍 Prepared data for ${Object.keys(stationData).length} stations`);
-        
         // Add map controls
         addMapControls();
         
-        // Render markers
-        renderMapMarkers(stationData, currentFilter);
+        // Render markers using client-side data
+        renderMapMarkers(regionalDist, currentFilter);
         
-        // Add insights panel
-        addRegionalInsights(stationData);
+        // Detect mobile and hide overlays by default
+        const isMobile = window.innerWidth <= 768;
+        
+        // Add insights panel (hidden on mobile by default)
+        addRegionalInsights(regionalDist, isMobile);
         
         // Add DGT attribution
         addDGTAttribution();
@@ -549,6 +541,15 @@ async function createDGTMap(analytics) {
         
     } catch (error) {
         console.error('❌ Error creating map:', error);
+        // Show error message in map container
+        mapContainer.innerHTML = `
+            <div style="display: flex; align-items: center; justify-content: center; height: 100%; color: #ef4444;">
+                <div style="text-align: center;">
+                    <p>⚠️ Error al cargar el mapa</p>
+                    <p style="font-size: 12px; color: #6b7280;">${error.message}</p>
+                </div>
+            </div>
+        `;
     }
 }
 
@@ -618,14 +619,23 @@ function prepareStationData(vehicles) {
 function addMapControls() {
     if (!analyticsMap) return;
     
+    const isMobile = window.innerWidth <= 768;
+    
     // TRA Filter Control
     const filterControl = L.control({ position: 'topright' });
     
     filterControl.onAdd = function() {
         const div = L.DomUtil.create('div', 'map-filter-control');
+        
+        // Hide by default on mobile, show toggle button
+        const displayStyle = isMobile ? 'display: none;' : '';
+        
         div.innerHTML = `
-            <div style="background: white; padding: 15px; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.15);">
-                <div style="font-weight: 600; margin-bottom: 10px; color: #1f2937;">Filtrar por TRA</div>
+            <div id="traFilterPanel" style="${displayStyle} background: white; padding: 15px; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.15);">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+                    <div style="font-weight: 600; color: #1f2937;">Filtrar por TRA</div>
+                    ${isMobile ? '<button onclick="document.getElementById(\'traFilterPanel\').style.display=\'none\'" style="background: none; border: none; font-size: 18px; cursor: pointer; color: #6b7280;">×</button>' : ''}
+                </div>
                 <button onclick="window.filterMapByTRA('all')" class="filter-btn filter-btn-all" style="display: block; width: 100%; padding: 8px; margin-bottom: 5px; border: 1px solid #e5e7eb; border-radius: 4px; background: #3b82f6; color: white; cursor: pointer; font-size: 13px;">
                     Todos los vehículos
                 </button>
@@ -639,11 +649,14 @@ function addMapControls() {
                     📡 TRA020 - Telemática
                 </button>
             </div>
+            ${isMobile ? '<button onclick="document.getElementById(\'traFilterPanel\').style.display=\'block\'" style="margin-top: 10px; padding: 10px 15px; background: white; color: #374151; border: 1px solid #e5e7eb; border-radius: 8px; cursor: pointer; font-size: 13px; box-shadow: 0 2px 8px rgba(0,0,0,0.15);">🔍 Filtros</button>' : ''}
         `;
         return div;
     };
     
     filterControl.addTo(analyticsMap);
+    
+    console.log(`✅ Map controls added (Mobile: ${isMobile ? 'Collapsible' : 'Always Visible'})`);
     
     // Regional Zoom Control
     const zoomControl = L.control({ position: 'topleft' });
@@ -791,27 +804,35 @@ function renderMapMarkers(stationData, filter) {
     console.log(`✅ Rendered ${currentMarkers.length} markers`);
 }
 
-function addRegionalInsights(stationData) {
+function addRegionalInsights(stationData, isMobile = false) {
     if (!analyticsMap) return;
     
-    // Calculate regional distribution
+    // Calculate regional distribution from client-side data
     const regionalStats = {};
     let totalVehicles = 0;
     let totalCAE = 0;
     
-    Object.values(stationData).forEach(station => {
-        const region = station.location.region;
+    // Handle both object and simplified data structures
+    Object.entries(stationData).forEach(([stationName, data]) => {
+        // Get region from ITV_LOCATIONS
+        const location = ITV_LOCATIONS[stationName];
+        if (!location) return;
+        
+        const region = location.region;
+        const count = data.count || 0;
+        const cae = data.cae_eur || 0;
+        
         if (!regionalStats[region]) {
             regionalStats[region] = { count: 0, cae: 0 };
         }
-        regionalStats[region].count += station.total.count;
-        regionalStats[region].cae += station.total.cae;
-        totalVehicles += station.total.count;
-        totalCAE += station.total.cae;
+        regionalStats[region].count += count;
+        regionalStats[region].cae += cae;
+        totalVehicles += count;
+        totalCAE += cae;
     });
     
     // Find dominant region
-    let dominantRegion = null;
+    let dominantRegion = 'España';
     let maxCount = 0;
     Object.entries(regionalStats).forEach(([region, stats]) => {
         if (stats.count > maxCount) {
@@ -820,16 +841,23 @@ function addRegionalInsights(stationData) {
         }
     });
     
-    const percentage = ((maxCount / totalVehicles) * 100).toFixed(0);
+    const percentage = totalVehicles > 0 ? ((maxCount / totalVehicles) * 100).toFixed(0) : 0;
     
     // Create insights control
     const insightsControl = L.control({ position: 'bottomleft' });
     
     insightsControl.onAdd = function() {
         const div = L.DomUtil.create('div', 'map-insights-control');
+        
+        // Hide by default on mobile
+        const displayStyle = isMobile ? 'display: none;' : '';
+        
         div.innerHTML = `
-            <div style="background: rgba(255, 255, 255, 0.95); padding: 15px; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.2); max-width: 320px; backdrop-filter: blur(10px);">
-                <div style="font-weight: 600; margin-bottom: 10px; color: #1f2937; font-size: 14px;">📊 Distribución Regional</div>
+            <div id="regionalInsightsPanel" style="${displayStyle} background: rgba(255, 255, 255, 0.95); padding: 15px; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.2); max-width: 320px; backdrop-filter: blur(10px);">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+                    <div style="font-weight: 600; color: #1f2937; font-size: 14px;">📊 Distribución Regional</div>
+                    ${isMobile ? '<button onclick="document.getElementById(\'regionalInsightsPanel\').style.display=\'none\'" style="background: none; border: none; font-size: 18px; cursor: pointer; color: #6b7280;">×</button>' : ''}
+                </div>
                 <div style="margin-bottom: 8px; color: #374151; font-size: 13px;">
                     <strong>${percentage}%</strong> de los vehículos en <strong>${dominantRegion}</strong>
                 </div>
@@ -846,13 +874,14 @@ function addRegionalInsights(stationData) {
                     🔄 Reset View
                 </button>
             </div>
+            ${isMobile ? '<button onclick="document.getElementById(\'regionalInsightsPanel\').style.display=\'block\'" style="margin-top: 10px; padding: 10px 15px; background: #3b82f6; color: white; border: none; border-radius: 8px; cursor: pointer; font-size: 13px; box-shadow: 0 2px 8px rgba(0,0,0,0.2);">📊 Ver Estadísticas</button>' : ''}
         `;
         return div;
     };
     
     insightsControl.addTo(analyticsMap);
     
-    console.log('✅ Regional insights added');
+    console.log(`✅ Regional insights added (Mobile: ${isMobile ? 'Hidden' : 'Visible'})`);
 }
 
 window.resetMapView = function() {

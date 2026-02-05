@@ -118,6 +118,14 @@
                 document.getElementById('userName').textContent = user.displayName;
                 document.getElementById('userEmail').textContent = user.email;
                 
+                // Enable dashboard button for authenticated users
+                const dashboardBtn = document.getElementById('dashboardBtn');
+                if (dashboardBtn) {
+                    dashboardBtn.disabled = false;
+                    dashboardBtn.style.opacity = '1';
+                    dashboardBtn.style.cursor = 'pointer';
+                }
+                
                 // Track authenticated session
                 await trackUserActivity('page_load_authenticated', {
                     user_id: user.uid,
@@ -140,6 +148,14 @@
                 // Update UI to show sign-in button
                 document.getElementById('signInBtn').style.display = 'flex';
                 document.getElementById('userProfile').style.display = 'none';
+                
+                // Disable dashboard button for anonymous users
+                const dashboardBtn = document.getElementById('dashboardBtn');
+                if (dashboardBtn) {
+                    dashboardBtn.disabled = true;
+                    dashboardBtn.style.opacity = '0.5';
+                    dashboardBtn.style.cursor = 'not-allowed';
+                }
                 
                 // Track anonymous session
                 await trackUserActivity('page_load_anonymous', {
@@ -1022,6 +1038,26 @@
             background: #d1d5db;
         }
 
+        .btn-dashboard {
+            background: linear-gradient(135deg, #8b5cf6 0%, #6366f1 100%);
+            color: white;
+            position: relative;
+            overflow: hidden;
+            transition: all 0.3s ease;
+        }
+
+        .btn-dashboard:not(:disabled):hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 25px rgba(139, 92, 246, 0.4);
+            background: linear-gradient(135deg, #7c3aed 0%, #5b21b6 100%);
+        }
+
+        .btn-dashboard:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            background: #9ca3af;
+        }
+
         .btn:disabled {
             opacity: 0.5;
             cursor: not-allowed;
@@ -1455,6 +1491,9 @@
 
             <div class="nav-buttons">
                 <button class="btn btn-secondary" onclick="goToStep(2)">← Anterior</button>
+                <button class="btn btn-dashboard" id="dashboardBtn" onclick="goToDashboard()" disabled style="opacity: 0.5; cursor: not-allowed;">
+                    📊 Mi Dashboard
+                </button>
                 <button class="btn btn-primary" onclick="goToStep(1)">Nuevo Análisis →</button>
             </div>
         </div>
@@ -1501,6 +1540,33 @@
             } else if (stepNumber === 3) {
                 loadAnalyticsData();
             }
+        }
+
+        // Navigate to User Dashboard
+        function goToDashboard() {
+            // Check if user is authenticated
+            if (!currentUser) {
+                showToast('⚠️ Debes iniciar sesión para acceder al Dashboard', 'error');
+                return;
+            }
+            
+            // Track dashboard access
+            trackUserActivity('dashboard_access', {
+                user_id: currentUser.uid,
+                email: currentUser.email
+            });
+            
+            // For now, create a simple dashboard page
+            // In the future, this could navigate to a separate dashboard.html page
+            showToast('🚧 Dashboard en construcción. Esta función estará disponible pronto.', 'info');
+            
+            console.log('📊 Dashboard access for user:', currentUser.email);
+            
+            // TODO: Implement full dashboard page with:
+            // - Upload history
+            // - Usage statistics
+            // - Account management
+            // - Saved analyses
         }
 
         // File Upload Handling

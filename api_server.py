@@ -127,6 +127,11 @@ def use_case_arinexpress():
     """Serve the ARIN EXPRESS use case detail page"""
     return send_from_directory('static', 'use-case-arinexpress.html')
 
+@app.route('/use-case-turicleta.html')
+def use_case_turicleta():
+    """Serve the Turicleta use case detail page"""
+    return send_from_directory('static', 'use-case-turicleta.html')
+
 @app.route('/api/health', methods=['GET'])
 def health_check():
     """Health check endpoint"""

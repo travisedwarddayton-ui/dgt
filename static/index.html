@@ -322,7 +322,8 @@
         }
         
         // API Base URL - Use localhost for development
-        const API_BASE = window.location.origin + '/api';
+        // API_BASE: Always use port 5000 for backend API, regardless of frontend port
+        const API_BASE = window.location.origin.replace(':5060', ':5000').replace('5060-', '5000-') + '/api';
         
         // Session ID - will be set by auth state listener
         let SESSION_ID = localStorage.getItem('cae_session_id');

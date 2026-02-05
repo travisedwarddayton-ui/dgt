@@ -11,11 +11,7 @@
     ],
     "rewrites": [
       {
-        "source": "/api/**",
-        "function": "api"
-      },
-      {
-        "source": "**",
+        "source": "!/**/*.@(js|css|jpg|jpeg|gif|png|svg|webp|ico|html|json|txt|xml)",
         "destination": "/index.html"
       }
     ],
@@ -35,6 +31,10 @@
           {
             "key": "Cache-Control",
             "value": "max-age=3600"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/javascript"
           }
         ]
       }

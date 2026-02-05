@@ -170,12 +170,18 @@
                 SESSION_ID = user.uid;
                 localStorage.setItem('cae_session_id', SESSION_ID);
                 
-                // Update UI to show user profile
-                document.getElementById('signInBtn').style.display = 'none';
-                document.getElementById('userProfile').style.display = 'flex';
-                document.getElementById('userPhoto').src = user.photoURL || 'https://ui-avatars.com/api/?name=' + encodeURIComponent(user.displayName);
-                document.getElementById('userName').textContent = user.displayName;
-                document.getElementById('userEmail').textContent = user.email;
+                // Update UI to show user profile (with null safety)
+                const signInBtn = document.getElementById('signInBtn');
+                const userProfile = document.getElementById('userProfile');
+                const userPhoto = document.getElementById('userPhoto');
+                const userName = document.getElementById('userName');
+                const userEmail = document.getElementById('userEmail');
+                
+                if (signInBtn) signInBtn.style.display = 'none';
+                if (userProfile) userProfile.style.display = 'flex';
+                if (userPhoto) userPhoto.src = user.photoURL || 'https://ui-avatars.com/api/?name=' + encodeURIComponent(user.displayName);
+                if (userName) userName.textContent = user.displayName;
+                if (userEmail) userEmail.textContent = user.email;
                 
                 // Enable dashboard button for authenticated users
                 const dashboardBtn = document.getElementById('dashboardBtn');
@@ -207,9 +213,12 @@
                     SESSION_ID = localStorage.getItem('cae_session_id');
                 }
                 
-                // Update UI to show sign-in button
-                document.getElementById('signInBtn').style.display = 'flex';
-                document.getElementById('userProfile').style.display = 'none';
+                // Update UI to show sign-in button (with null safety)
+                const signInBtn = document.getElementById('signInBtn');
+                const userProfile = document.getElementById('userProfile');
+                
+                if (signInBtn) signInBtn.style.display = 'flex';
+                if (userProfile) userProfile.style.display = 'none';
                 
                 // Disable dashboard button for anonymous users
                 const dashboardBtn = document.getElementById('dashboardBtn');

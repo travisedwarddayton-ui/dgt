@@ -345,8 +345,12 @@
         }
         
         // API Base URL - Use localhost for development
-        // API_BASE: Always use port 5000 for backend API, regardless of frontend port
-        const API_BASE = window.location.origin.replace(':5060', ':5000').replace('5060-', '5000-') + '/api';
+        // API_BASE: Environment-based configuration
+        // Development: Use local backend on port 5000
+        // Production: Use Cloud Run backend
+        const API_BASE = (window.location.hostname.includes('localhost') || window.location.hostname.includes('sandbox'))
+            ? window.location.origin.replace(':5060', ':5000').replace('5060-', '5000-') + '/api'
+            : 'https://ayudaselectricas-api-ny52or4cvq-ew.a.run.app/api';
         
         // Session ID - will be set by auth state listener
         let SESSION_ID = localStorage.getItem('cae_session_id');

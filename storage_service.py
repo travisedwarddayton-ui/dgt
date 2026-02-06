@@ -13,18 +13,20 @@ class CloudStorageService:
     """
     Manages file uploads to Google Cloud Storage
     
-    Folder Structure:
+    Folder Structure (Corrected):
     gs://spain-dgt/
-    └── {matricula}/              # Vehicle registration (Filiación)
+    └── {filiacion}/               # Document type/identifier (Filiación - e.g., TRA050, TRA010)
         └── {session_id}/          # User session
-            ├── dgt/               # DGT documents (PDFs)
-            │   └── {timestamp}_{filename}.pdf
-            └── evidence/          # Supporting documentation
-                └── {timestamp}_{filename}.{ext}
+            └── {matricula}/       # Vehicle registration (e.g., 1234ABC)
+                ├── dgt/           # DGT documents (PDFs)
+                │   └── {timestamp}_{filename}.pdf
+                └── evidence/      # Supporting documentation
+                    └── {timestamp}_{filename}.{ext}
     
     Example:
-    gs://spain-dgt/1234ABC/user_abc123/dgt/20260206_vehicle_doc.pdf
-    gs://spain-dgt/1234ABC/user_abc123/evidence/20260206_photo1.jpg
+    gs://spain-dgt/TRA050/user_abc123/1234ABC/dgt/20260206_143022_vehicle_doc.pdf
+    gs://spain-dgt/TRA050/user_abc123/1234ABC/evidence/20260206_143045_photo1.jpg
+    gs://spain-dgt/TRA010/user_xyz789/5678DEF/dgt/20260206_150030_inspection.pdf
     """
     
     def __init__(self, credentials_path='/opt/flutter/studio-service-account.json'):
@@ -47,16 +49,16 @@ class CloudStorageService:
             self.client = None
             self.bucket = None
     
-    def _sanitize_matricula(self, matricula):
+    def _sanitize_name(self, name):
         """
-        Sanitize matricula for use as folder name
+        Sanitize name for use as folder name
         Remove spaces, special characters, convert to uppercase
         """
-        if not matricula:
+        if not name:
             return 'UNKNOWN'
         
         # Remove spaces and special characters
-        sanitized = ''.join(c for c in matricula if c.isalnum())
+        sanitized = ''.join(c for c in name if c.isalnum())
         return sanitized.upper()
     
     def _get_file_extension(self, filename, content_type=None):
@@ -73,13 +75,14 @@ class CloudStorageService:
         
         return 'bin'  # Default binary extension
     
-    def upload_dgt_pdf(self, matricula, session_id, file_data, filename):
+    def upload_dgt_pdf(self, filiacion, session_id, matricula, file_data, filename):
         """
         Upload DGT PDF document
         
         Args:
-            matricula: Vehicle registration number (Filiación)
+            filiacion: Document type/identifier (e.g., 'TRA050', 'TRA010', 'TRA020')
             session_id: User session ID
+            matricula: Vehicle registration number (e.g., '1234ABC')
             file_data: File bytes or base64 string
             filename: Original filename
         
@@ -88,7 +91,8 @@ class CloudStorageService:
                 'success': bool,
                 'storage_path': str,
                 'public_url': str,
-                'signed_url': str
+                'signed_url': str,
+                'bucket': str
             }
         """
         try:
@@ -96,14 +100,15 @@ class CloudStorageService:
             if isinstance(file_data, str):
                 file_data = base64.b64decode(file_data)
             
-            # Sanitize matricula
-            clean_matricula = self._sanitize_matricula(matricula)
+            # Sanitize inputs
+            clean_filiacion = self._sanitize_name(filiacion) if filiacion else 'GENERAL'
+            clean_matricula = self._sanitize_name(matricula)
             
             # Generate timestamp
             timestamp = datetime.utcnow().strftime('%Y%m%d_%H%M%S')
             
-            # Build storage path
-            storage_path = f"{clean_matricula}/{session_id}/dgt/{timestamp}_{filename}"
+            # Build storage path: filiacion/session/matricula/dgt/file
+            storage_path = f"{clean_filiacion}/{session_id}/{clean_matricula}/dgt/{timestamp}_{filename}"
             
             # Upload to Cloud Storage
             blob = self.bucket.blob(storage_path)
@@ -131,13 +136,14 @@ class CloudStorageService:
                 'error': str(e)
             }
     
-    def upload_evidence(self, matricula, session_id, file_data, filename, content_type='image/jpeg'):
+    def upload_evidence(self, filiacion, session_id, matricula, file_data, filename, content_type='image/jpeg'):
         """
         Upload supporting evidence (photos, documents)
         
         Args:
-            matricula: Vehicle registration number (Filiación)
+            filiacion: Document type/identifier (e.g., 'TRA050', 'TRA010', 'TRA020')
             session_id: User session ID
+            matricula: Vehicle registration number (e.g., '1234ABC')
             file_data: File bytes or base64 string
             filename: Original filename
             content_type: MIME type of the file
@@ -147,7 +153,8 @@ class CloudStorageService:
                 'success': bool,
                 'storage_path': str,
                 'public_url': str,
-                'signed_url': str
+                'signed_url': str,
+                'bucket': str
             }
         """
         try:
@@ -155,8 +162,9 @@ class CloudStorageService:
             if isinstance(file_data, str):
                 file_data = base64.b64decode(file_data)
             
-            # Sanitize matricula
-            clean_matricula = self._sanitize_matricula(matricula)
+            # Sanitize inputs
+            clean_filiacion = self._sanitize_name(filiacion) if filiacion else 'GENERAL'
+            clean_matricula = self._sanitize_name(matricula)
             
             # Generate timestamp
             timestamp = datetime.utcnow().strftime('%Y%m%d_%H%M%S')
@@ -164,8 +172,8 @@ class CloudStorageService:
             # Get file extension
             ext = self._get_file_extension(filename, content_type)
             
-            # Build storage path
-            storage_path = f"{clean_matricula}/{session_id}/evidence/{timestamp}_{filename}"
+            # Build storage path: filiacion/session/matricula/evidence/file
+            storage_path = f"{clean_filiacion}/{session_id}/{clean_matricula}/evidence/{timestamp}_{filename}"
             
             # Upload to Cloud Storage
             blob = self.bucket.blob(storage_path)
@@ -193,28 +201,40 @@ class CloudStorageService:
                 'error': str(e)
             }
     
-    def list_files(self, matricula, session_id=None, folder_type=None):
+    def list_files(self, filiacion=None, session_id=None, matricula=None, folder_type=None):
         """
-        List files for a matricula
+        List files with flexible filtering
         
         Args:
-            matricula: Vehicle registration number
+            filiacion: Optional document type filter (e.g., 'TRA050')
             session_id: Optional session ID filter
+            matricula: Optional vehicle registration filter (e.g., '1234ABC')
             folder_type: Optional folder filter ('dgt' or 'evidence')
         
         Returns:
             list: List of file metadata dicts
         """
         try:
-            clean_matricula = self._sanitize_matricula(matricula)
+            # Build prefix based on provided filters
+            prefix_parts = []
             
-            # Build prefix
-            if session_id and folder_type:
-                prefix = f"{clean_matricula}/{session_id}/{folder_type}/"
-            elif session_id:
-                prefix = f"{clean_matricula}/{session_id}/"
+            if filiacion:
+                prefix_parts.append(self._sanitize_name(filiacion))
+            
+            if session_id:
+                prefix_parts.append(session_id)
+            
+            if matricula:
+                prefix_parts.append(self._sanitize_name(matricula))
+            
+            if folder_type:
+                prefix_parts.append(folder_type)
+            
+            # Build prefix path
+            if prefix_parts:
+                prefix = '/'.join(prefix_parts) + '/'
             else:
-                prefix = f"{clean_matricula}/"
+                prefix = ''
             
             # List blobs
             blobs = self.bucket.list_blobs(prefix=prefix)
@@ -290,8 +310,9 @@ if __name__ == "__main__":
     print("📄 Test 1: Upload DGT PDF")
     test_pdf = b"This is a test PDF content"
     result = service.upload_dgt_pdf(
-        matricula="1234 ABC",
+        filiacion="TRA050",
         session_id="test_session_123",
+        matricula="1234ABC",
         file_data=test_pdf,
         filename="vehicle_registration.pdf"
     )
@@ -302,8 +323,9 @@ if __name__ == "__main__":
     print("📸 Test 2: Upload Evidence Photo")
     test_image = b"This is a test image content"
     result = service.upload_evidence(
-        matricula="1234 ABC",
+        filiacion="TRA050",
         session_id="test_session_123",
+        matricula="1234ABC",
         file_data=test_image,
         filename="photo_evidence.jpg",
         content_type="image/jpeg"
@@ -313,7 +335,7 @@ if __name__ == "__main__":
     
     # Test list files
     print("📋 Test 3: List Files")
-    files = service.list_files(matricula="1234 ABC")
+    files = service.list_files(filiacion="TRA050", matricula="1234ABC")
     print(f"   Found {len(files)} file(s)")
     for f in files:
         print(f"   - {f['name']} ({f['size']} bytes)")

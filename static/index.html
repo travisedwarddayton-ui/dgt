@@ -1854,12 +1854,53 @@
             document.getElementById('step' + stepNumber).classList.add('active');
             document.querySelector(`.workflow-step[data-step="${stepNumber}"]`).classList.add('active');
             
+            // Clear uploaded files when starting new analysis (step 1)
+            if (stepNumber === 1) {
+                clearUploadedFiles();
+            }
+            
             // Load data if needed
             if (stepNumber === 2) {
                 loadSummaryData();
             } else if (stepNumber === 3) {
                 loadAnalyticsData();
             }
+        }
+
+        // Clear uploaded files function
+        function clearUploadedFiles() {
+            console.log('🗑️ Clearing uploaded files for new analysis...');
+            
+            // Clear localStorage
+            localStorage.removeItem(`pdf_data_${SESSION_ID}`);
+            
+            // Clear file input
+            const fileInput = document.getElementById('fileInput');
+            if (fileInput) {
+                fileInput.value = '';
+            }
+            
+            // Hide uploaded files section
+            const uploadedFiles = document.getElementById('uploadedFiles');
+            if (uploadedFiles) {
+                uploadedFiles.style.display = 'none';
+            }
+            
+            // Clear files list
+            const filesList = document.getElementById('filesList');
+            if (filesList) {
+                filesList.innerHTML = '';
+            }
+            
+            // Disable next button
+            const nextButton = document.getElementById('nextToSummary');
+            if (nextButton) {
+                nextButton.disabled = true;
+                nextButton.style.opacity = '0.5';
+                nextButton.style.cursor = 'not-allowed';
+            }
+            
+            console.log('✅ Files cleared successfully');
         }
 
         // Navigate to User Dashboard

@@ -2148,8 +2148,21 @@
                 vehicles.push(currentVehicle);
             }
             
+            // ✅ FIX: Deduplicate vehicles by matricula (same vehicle appears on multiple PDF pages)
+            const uniqueVehicles = [];
+            const seenPlates = new Set();
+            
+            for (const vehicle of vehicles) {
+                if (!seenPlates.has(vehicle.matricula)) {
+                    seenPlates.add(vehicle.matricula);
+                    uniqueVehicles.push(vehicle);
+                }
+            }
+            
+            console.log(`📋 Parsed ${vehicles.length} vehicle entries, found ${uniqueVehicles.length} unique vehicle(s)`);
+            
             // Calculate TRA eligibility for each vehicle
-            return vehicles.map(v => ({
+            return uniqueVehicles.map(v => ({
                 ...v,
                 tra050_eligible: calculateTRA050Eligibility(v),
                 tra010_eligible: calculateTRA010Eligibility(v),

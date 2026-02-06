@@ -112,6 +112,17 @@
                 // Show success message
                 showToast(`✅ Bienvenido, ${user.displayName}!`, 'success');
                 
+                // Check if user wanted to subscribe before logging in
+                if (window.showSubscriptionAfterLogin) {
+                    console.log('🎯 Auto-showing subscription modal after login');
+                    window.showSubscriptionAfterLogin = false; // Clear flag
+                    
+                    // Wait a moment for UI to update, then show subscription modal
+                    setTimeout(() => {
+                        showSubscriptionPrompt();
+                    }, 1000);
+                }
+                
             } catch (error) {
                 console.error('❌ Google Sign-In Error:', error);
                 showToast('❌ Error al iniciar sesión. Por favor, inténtalo de nuevo.', 'error');
@@ -3592,6 +3603,43 @@
         function showSubscriptionPrompt() {
             console.log('🔔 showSubscriptionPrompt called');
             
+            // ⚠️ CRITICAL: Check if user is authenticated FIRST
+            if (!currentUser) {
+                console.log('🔐 User not authenticated - showing login prompt');
+                
+                // Track anonymous subscription attempt
+                trackUserActivity('subscription_attempt_not_authenticated');
+                
+                // Show login requirement message
+                showToast('🔐 Por favor, inicia sesión con Google antes de suscribirte', 'warning');
+                
+                // Scroll to auth section at top of page
+                setTimeout(() => {
+                    const authSection = document.getElementById('authSection');
+                    if (authSection) {
+                        authSection.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                        
+                        // Highlight the sign-in button
+                        const signInBtn = document.getElementById('signInBtn');
+                        if (signInBtn) {
+                            signInBtn.style.animation = 'pulse 2s ease-in-out 3';
+                            signInBtn.style.boxShadow = '0 0 20px rgba(66, 133, 244, 0.6)';
+                            
+                            // Store flag to show subscription modal after login
+                            window.showSubscriptionAfterLogin = true;
+                            
+                            // Remove highlight after 6 seconds
+                            setTimeout(() => {
+                                signInBtn.style.animation = '';
+                                signInBtn.style.boxShadow = '';
+                            }, 6000);
+                        }
+                    }
+                }, 500);
+                
+                return;
+            }
+            
             // Find the modal element
             const modal = document.getElementById('subscriptionModal');
             console.log('📦 Modal element:', modal);
@@ -3602,20 +3650,17 @@
                 return;
             }
             
-            // Show subscription modal directly - login required when selecting plan
+            // User is authenticated - show subscription modal
+            console.log('✅ User authenticated - showing subscription modal');
             modal.style.display = 'block';
             console.log('✅ Modal display set to block');
             console.log('📊 Modal computed style:', window.getComputedStyle(modal).display);
             
-            // Track activity (with or without user)
-            if (currentUser) {
-                trackUserActivity('subscription_modal_opened', {
-                    user_id: currentUser.uid,
-                    email: currentUser.email
-                });
-            } else {
-                trackUserActivity('subscription_modal_opened_anonymous');
-            }
+            // Track authenticated user opening modal
+            trackUserActivity('subscription_modal_opened', {
+                user_id: currentUser.uid,
+                email: currentUser.email
+            });
         }
         
         function closeSubscriptionModal() {
@@ -3641,19 +3686,12 @@
                 user_authenticated: !!currentUser
             });
             
+            // Double-check authentication (should never reach here without login due to showSubscriptionPrompt check)
             if (!currentUser) {
-                showToast('🔐 Por favor, inicia sesión con Google para continuar con tu suscripción', 'warning');
-                
-                // Track anonymous button click
-                trackUserActivity('subscription_button_clicked_anonymous', {
-                    plan: plan,
-                    billing_period: billingPeriod
-                });
-                
-                // Keep modal open so user can see pricing, scroll up to sign in
-                setTimeout(() => {
-                    window.scrollTo({ top: 0, behavior: 'smooth' });
-                }, 1000);
+                console.error('⚠️ Unexpected: selectPlan called without authentication');
+                showToast('🔐 Por favor, inicia sesión primero', 'warning');
+                closeSubscriptionModal();
+                showSubscriptionPrompt(); // This will redirect to login
                 return;
             }
             

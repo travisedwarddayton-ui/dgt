@@ -490,7 +490,7 @@
                 ctx.fillStyle = '#f60';
                 ctx.fillRect(125, 1, 62, 20);
                 ctx.fillStyle = '#069';
-                ctx.fillText('CAE Calculator 🚗', 2, 15);
+                ctx.fillText('CAE Calculator', 2, 15);
                 ctx.fillStyle = 'rgba(102, 204, 0, 0.7)';
                 ctx.fillText('Device Fingerprint', 4, 17);
                 fingerprint.canvas_fingerprint = canvas.toDataURL().substring(0, 100);
@@ -2326,7 +2326,7 @@
                 const tra020Eligible = summary.tra020.eligible || 0;
                 const tra020Rate = totalVehicles > 0 ? Math.round((tra020Eligible / totalVehicles) * 100) : 0;
                 
-                let message = `⚡ *Informe CAE - ayudaselectricas.AI*\n\n`;
+                let message = `*Informe CAE - ayudaselectricas.AI*\n\n`;
                 message += `📊 *Resumen de Elegibilidad TRA*\n`;
                 message += `• Total Vehículos: ${totalVehicles}\n\n`;
                 
@@ -2346,7 +2346,7 @@
                 message += `• Ahorro: ${Math.round(summary.tra020.total_kwh_savings || 0).toLocaleString('es-ES')} kWh/año\n\n`;
                 
                 message += `📊 ID Sesión: ${SESSION_ID}\n`;
-                message += `⚡ ayudaselectricas.AI - Powered by AI\n🔗 https://ayudaselectricas.ai`;
+                message += `ayudaselectricas.AI - Powered by AI\nhttps://ayudaselectricas.ai`;
                 
                 const phone = '+34695651093';
                 const whatsappUrl = `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;

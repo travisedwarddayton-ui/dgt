@@ -2041,15 +2041,19 @@ def save_pdf_data():
 @app.route('/api/evidence/upload', methods=['POST', 'OPTIONS'])
 def upload_evidence():
     """
-    📸 UPLOAD SUPPORTING EVIDENCE (PHOTOS)
-    Stores captured photos with metadata including:
+    📸 UPLOAD SUPPORTING EVIDENCE (ANY FILE TYPE)
+    Stores captured files with metadata including:
     - session_id: Current user session
     - user_email: User's email address
     - user_id: Firebase user ID
+    - filename: Original filename
+    - file_type: MIME type (image/*, application/pdf, etc.)
     - matricula: Vehicle license plate
     - document_id: Unique document identifier
-    - image_data: Base64 encoded image
+    - file_data: Base64 encoded file (any type)
     - analysis: OCR/analysis results
+    
+    Accepts: Images, PDFs, Word docs, Excel files, etc.
     """
     # Handle CORS preflight
     if request.method == 'OPTIONS':
@@ -2064,13 +2068,14 @@ def upload_evidence():
         user_email = data.get('user_email')
         user_id = data.get('user_id')
         filename = data.get('filename')
+        file_type = data.get('file_type', 'application/octet-stream')
         matricula = data.get('matricula')
         document_id = data.get('document_id')
         timestamp = data.get('timestamp')
-        image_data = data.get('image_data')
+        file_data = data.get('file_data')
         analysis = data.get('analysis')
         
-        if not session_id or not image_data:
+        if not session_id or not file_data:
             return jsonify({'success': False, 'error': 'Missing required fields'}), 400
         
         db = get_db()
@@ -2082,12 +2087,13 @@ def upload_evidence():
             'user_id': user_id,
             'user_email': user_email,
             'filename': filename,
+            'file_type': file_type,
             'matricula': matricula,
             'document_id': document_id,
             'timestamp': timestamp,
-            'image_data': image_data,  # Base64 encoded image
+            'file_data': file_data,  # Base64 encoded file (any type)
             'analysis': analysis,
-            'file_size': len(image_data) if image_data else 0
+            'file_size': len(file_data) if file_data else 0
         }
         
         # Save to supporting_evidence collection
@@ -2141,10 +2147,10 @@ def list_evidence():
         if matricula:
             query['matricula'] = matricula
         
-        # Retrieve evidence (exclude large image_data in list view)
+        # Retrieve evidence (exclude large file_data in list view)
         evidence_list = list(db['supporting_evidence'].find(
             query,
-            {'image_data': 0}  # Exclude base64 image data for performance
+            {'file_data': 0}  # Exclude base64 file data for performance
         ).sort('upload_timestamp', -1))
         
         return jsonify({
@@ -2160,8 +2166,8 @@ def list_evidence():
 @app.route('/api/evidence/<evidence_id>', methods=['GET', 'OPTIONS'])
 def get_evidence(evidence_id):
     """
-    🖼️ GET SINGLE EVIDENCE WITH IMAGE DATA
-    Retrieves a specific evidence record including full image data
+    🖼️ GET SINGLE EVIDENCE WITH FILE DATA
+    Retrieves a specific evidence record including full file data (any type)
     """
     # Handle CORS preflight
     if request.method == 'OPTIONS':

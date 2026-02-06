@@ -1074,14 +1074,14 @@ def get_dashboard():
             'readiness_rate': int((vehicles_ready_for_cae / total_vehicles) * 100) if total_vehicles > 0 else 0,
             'estimated_total_cae': 0,  # Will be calculated if TRA050 analysis exists
             'tra050_eligible_count': db['tra050_analysis'].count_documents({
-                'session_id': session_id,
+                'user_id': user_id,
                 'eligible': True
             })
         }
         
         # Calculate estimated CAE if analysis exists
         tra050_eligible = list(db['tra050_analysis'].find({
-            'session_id': session_id,
+            'user_id': user_id,
             'eligible': True
         }))
         
@@ -1101,7 +1101,7 @@ def get_dashboard():
         # ===== FINAL RESPONSE =====
         return jsonify({
             'success': True,
-            'session_id': session_id,
+            'user_id': user_id,
             'dashboard': {
                 'fleet_overview': fleet_overview,
                 'kilometraje_analysis': kilometraje_analysis,

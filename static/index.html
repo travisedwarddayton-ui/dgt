@@ -676,16 +676,7 @@
             }
         }
 
-        .header::before {
-            content: '';
-            position: absolute;
-            top: -50%;
-            left: -50%;
-            width: 200%;
-            height: 200%;
-            background: radial-gradient(circle, rgba(139, 92, 246, 0.1) 0%, transparent 70%);
-            animation: pulse 4s ease-in-out infinite;
-        }
+        /* Header animation removed */
 
         @keyframes pulse {
             0%, 100% { transform: scale(1); opacity: 0.5; }
@@ -743,18 +734,10 @@
             position: relative;
         }
 
-        .brand-ai::after {
-            content: '';
-            position: absolute;
-            bottom: -5px;
-            left: 0;
-            right: 0;
-            height: 3px;
-            background: linear-gradient(90deg, transparent, #10b981, transparent);
-            animation: shimmer 2s infinite;
-        }
+        /* Shimmer animation removed */
 
-        @keyframes shimmer {
+        /* Shimmer keyframes removed */
+        @keyframes shimmer-removed {
             0%, 100% { opacity: 0.3; }
             50% { opacity: 1; }
         }
@@ -1139,6 +1122,7 @@
             font-size: 2em;
             margin-bottom: 10px;
             opacity: 0.9;
+            display: none; /* Hide emoji icons */
         }
 
         .kpi-value {
@@ -1505,38 +1489,38 @@
     <div class="container">
         <!-- Header -->
         <div class="header">
-            <h1>⚡ ayudaselectricas<span class="brand-ai">.AI</span></h1>
-            <p>🎯 Calculadora CAE Gratuita para Vehículos DGT</p>
+            <h1>ayudaselectricas<span class="brand-ai">.AI</span></h1>
+            <p>Calculadora CAE Gratuita para Vehículos DGT</p>
         </div>
 
         <!-- Navigation Menu -->
         <div class="nav-menu">
-            <a href="/" class="nav-link active">🏠 Calculadora</a>
-            <a href="/use-cases.html" class="nav-link">💼 Casos de Uso</a>
+            <a href="/" class="nav-link active">Calculadora</a>
+            <a href="/use-cases.html" class="nav-link">Casos de Uso</a>
         </div>
 
         <!-- Workflow Steps -->
         <div class="workflow-steps">
             <div class="workflow-step active" onclick="goToStep(1)" data-step="1">
                 <div class="step-number">1</div>
-                <div class="step-title">📤 Subir Documentos</div>
+                <div class="step-title">Subir Documentos</div>
             </div>
             <div class="workflow-step" onclick="goToStep(2)" data-step="2">
                 <div class="step-number">2</div>
-                <div class="step-title">📊 Resumen & WhatsApp</div>
+                <div class="step-title">Resumen & WhatsApp</div>
             </div>
             <div class="workflow-step" onclick="goToStep(3)" data-step="3">
                 <div class="step-number">3</div>
-                <div class="step-title">📈 Panel Analytics</div>
+                <div class="step-title">Panel Analytics</div>
             </div>
         </div>
 
         <!-- Step 1: Upload Documents -->
         <div class="content-section active" id="step1">
-            <h2 style="margin-bottom: 30px; color: #1f2937;">📤 Paso 1: Subir Documentos ITV</h2>
+            <h2 style="margin-bottom: 30px; color: #1f2937;">Paso 1: Subir Documentos ITV</h2>
             
             <div class="upload-area" id="uploadArea" onclick="document.getElementById('fileInput').click()">
-                <div class="upload-icon">📄</div>
+                <div class="upload-icon">PDF</div>
                 <div class="upload-text">Arrastra archivos PDF aquí o haz clic para seleccionar</div>
                 <div class="upload-subtext">Análisis inteligente de informes ITV • Resultados en segundos</div>
             </div>
@@ -1544,7 +1528,7 @@
             <input type="file" id="fileInput" accept=".pdf" multiple>
             
             <div class="uploaded-files" id="uploadedFiles" style="display: none;">
-                <h3 style="margin-bottom: 15px; color: #1f2937;">📋 Archivos Subidos</h3>
+                <h3 style="margin-bottom: 15px; color: #1f2937;">Archivos Subidos</h3>
                 <div id="filesList"></div>
             </div>
 
@@ -1583,7 +1567,7 @@
 
         <!-- Step 2: Summary & WhatsApp -->
         <div class="content-section" id="step2">
-            <h2 style="margin-bottom: 30px; color: #1f2937;">📊 Paso 2: Resumen de Elegibilidad TRA</h2>
+            <h2 style="margin-bottom: 30px; color: #1f2937;">Paso 2: Resumen de Elegibilidad TRA</h2>
             
             <div class="loading" id="summaryLoading">
                 <div class="spinner"></div>
@@ -1708,27 +1692,27 @@
 
         <!-- Step 3: Analytics Dashboard -->
         <div class="content-section" id="step3">
-            <h2 style="margin-bottom: 30px; color: #1f2937;">📈 Paso 3: Panel de Analytics Completo</h2>
+            <h2 style="margin-bottom: 30px; color: #1f2937;">Paso 3: Panel de Analytics Completo</h2>
             
             <!-- KPI Cards -->
             <div class="kpi-grid">
                 <div class="kpi-card">
-                    <div class="kpi-icon">🚗</div>
+                    <div class="kpi-icon"></div>
                     <div class="kpi-value" id="kpiTotalVehicles">-</div>
                     <div class="kpi-label">Total Vehículos</div>
                 </div>
                 <div class="kpi-card green">
-                    <div class="kpi-icon">✅</div>
+                    <div class="kpi-icon"></div>
                     <div class="kpi-value" id="kpiEligibilityRate">-%</div>
                     <div class="kpi-label">Tasa de Elegibilidad</div>
                 </div>
                 <div class="kpi-card orange">
-                    <div class="kpi-icon">💰</div>
+                    <div class="kpi-icon"></div>
                     <div class="kpi-value" id="kpiTotalCAE">€0</div>
                     <div class="kpi-label">Valor CAE Total</div>
                 </div>
                 <div class="kpi-card blue">
-                    <div class="kpi-icon">⚡</div>
+                    <div class="kpi-icon"></div>
                     <div class="kpi-value" id="kpiTotalKwh">0</div>
                     <div class="kpi-label">Ahorro Total kWh</div>
                 </div>
@@ -1738,7 +1722,7 @@
             <div class="chart-grid">
                 <div class="chart-card" id="chartDistribucionTRA">
                     <div class="premium-overlay" onclick="showSubscriptionPrompt()">
-                        <div class="lock-icon">🔒</div>
+                        <div class="lock-icon"></div>
                         <div class="premium-title">Contenido Premium</div>
                         <div class="premium-subtitle">Suscríbete para desbloquear análisis avanzados y insights detallados</div>
                         <button class="unlock-btn">Suscribirse</button>
@@ -1751,7 +1735,7 @@
                 
                 <div class="chart-card" id="chartElegibilidadGlobal">
                     <div class="premium-overlay" onclick="showSubscriptionPrompt()">
-                        <div class="lock-icon">🔒</div>
+                        <div class="lock-icon"></div>
                         <div class="premium-title">Contenido Premium</div>
                         <div class="premium-subtitle">Suscríbete para desbloquear análisis avanzados y insights detallados</div>
                         <button class="unlock-btn">Suscribirse</button>
@@ -1764,7 +1748,7 @@
                 
                 <div class="chart-card" id="chartTopVehiculos">
                     <div class="premium-overlay" onclick="showSubscriptionPrompt()">
-                        <div class="lock-icon">🔒</div>
+                        <div class="lock-icon"></div>
                         <div class="premium-title">Contenido Premium</div>
                         <div class="premium-subtitle">Suscríbete para desbloquear análisis avanzados y insights detallados</div>
                         <button class="unlock-btn">Suscribirse</button>
@@ -1777,7 +1761,7 @@
                 
                 <div class="chart-card" id="chartCategorias">
                     <div class="premium-overlay" onclick="showSubscriptionPrompt()">
-                        <div class="lock-icon">🔒</div>
+                        <div class="lock-icon"></div>
                         <div class="premium-title">Contenido Premium</div>
                         <div class="premium-subtitle">Suscríbete para desbloquear análisis avanzados y insights detallados</div>
                         <button class="unlock-btn">Suscribirse</button>
@@ -1928,8 +1912,8 @@
             // Create and show upload starting indicator immediately
             const uploadIndicator = document.createElement('div');
             uploadIndicator.id = 'uploadStartIndicator';
-            uploadIndicator.innerHTML = '📤 Cargando archivo(s)...';
-            uploadIndicator.style.cssText = 'position: fixed; top: 20px; left: 50%; transform: translateX(-50%); background: linear-gradient(135deg, #3b82f6, #2563eb); color: white; padding: 15px 30px; border-radius: 10px; z-index: 10000; box-shadow: 0 10px 30px rgba(0,0,0,0.3); font-weight: 600; animation: fadeIn 0.3s ease;';
+            uploadIndicator.innerHTML = 'Cargando archivo(s)...';
+            uploadIndicator.style.cssText = 'position: fixed; top: 20px; left: 50%; transform: translateX(-50%); background: linear-gradient(135deg, #3b82f6, #2563eb); color: white; padding: 15px 30px; border-radius: 10px; z-index: 10000; box-shadow: 0 10px 30px rgba(0,0,0,0.3); font-weight: 600;';
             document.body.appendChild(uploadIndicator);
             
             // Remove after 2 seconds (processing message will take over)
@@ -1971,7 +1955,7 @@
                 // Show processing message with filename
                 const processingMsg = document.createElement('div');
                 processingMsg.className = 'processing-message';
-                processingMsg.innerHTML = `🔄 Procesando <strong>${file.name}</strong>...<br/><small>Esto puede tardar unos segundos.</small>`;
+                processingMsg.innerHTML = `Procesando <strong>${file.name}</strong>...<br/><small>Esto puede tardar unos segundos.</small>`;
                 processingMsg.style.cssText = 'position: fixed; top: 20px; left: 50%; transform: translateX(-50%); background: linear-gradient(135deg, #10b981, #059669); color: white; padding: 15px 30px; border-radius: 10px; z-index: 10000; box-shadow: 0 10px 30px rgba(0,0,0,0.3); text-align: center; min-width: 300px;';
                 document.body.appendChild(processingMsg);
 
@@ -2198,7 +2182,7 @@
                 filesList.innerHTML = uploadedFilesData.map((file, index) => `
                     <div class="file-item">
                         <div class="file-info">
-                            <div class="file-icon">📄</div>
+                            <div class="file-icon"></div>
                             <div>
                                 <div class="file-name">${file.name}</div>
                                 <div class="file-size">${file.size}</div>

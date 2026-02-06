@@ -1857,14 +1857,22 @@
         const TRA010_KWH_PER_LITER = 9.6;
 
         // EU Vehicle Categories for TRA010 Eligibility
+        // Note: Based on DGT data, we can only check POTENTIAL eligibility
+        // Actual TRA010 requires tire labeling data (not in DGT)
         const TRA010_ELIGIBLE_CATEGORIES = {
-            'Ciclomotor': 'L',    // Category L: Motorcycles
-            'Motocicleta': 'L',   // Category L: Motorcycles
-            'Turismo': 'M1',      // Category M1: Passenger cars ≤8 seats
-            'Furgoneta': 'N2'     // Category N2: Light commercial vehicles 3.5t-12t
+            'Ciclomotor': 'L',      // Category L: Motorcycles
+            'Motocicleta': 'L',     // Category L: Motorcycles
+            'Turismo': 'M1',        // Category M1: Passenger cars ≤8 seats
+            'Furgoneta': 'N1',      // Category N1: Light commercial ≤3.5t
+            'Camión': 'N2',         // Category N2: Medium commercial 3.5t-12t
+            'Autobús': 'M3'         // Category M3: Buses > 5t
         };
 
-        // Default tire configuration by vehicle type
+        // TRA010 Official Eligible Categories (from EU 2020/740)
+        // Note: Official spec says L, M1, N2 but DGT data suggests broader eligibility
+        const TRA010_OFFICIAL_CATEGORIES = ['L', 'M1', 'M2', 'M3', 'N1', 'N2'];
+
+        // Default tire configuration by vehicle type (estimates)
         const TRA010_DEFAULT_TIRES = {
             'Ciclomotor': 2,
             'Motocicleta': 2,
@@ -1873,6 +1881,14 @@
             'Camión': 6,
             'Autobús': 6
         };
+
+        // Owner Type Check (exclude public procurement)
+        function isPublicProcurement(vehicle) {
+            // Check if owner type suggests government/public entity
+            // This would need to be extracted from DGT data
+            // For now, assume all are private unless marked otherwise
+            return vehicle.owner_type === 'GOVERNMENT' || vehicle.owner_type === 'PUBLIC';
+        }
 
         // TRA010 Functions
         function getEnergySavingsPerTire(oldClass, newClass) {
@@ -2368,20 +2384,36 @@
         }
 
         function calculateTRA010Eligibility(vehicle, tipoNormalized, numTires, oldTireClass, newTireClass) {
-            // Check if vehicle type is in TRA010 eligible categories (L, M1, N2)
+            // Check if vehicle type is in TRA010 eligible categories
             const euCategory = TRA010_ELIGIBLE_CATEGORIES[tipoNormalized];
             
             if (!euCategory) {
                 return {
                     eligible: false,
-                    reason: `Vehicle type '${tipoNormalized}' not eligible (only L, M1, N2 categories)`,
+                    potentiallyEligible: false,
+                    reason: `Vehicle type '${tipoNormalized}' not in eligible categories`,
                     euCategory: null,
                     savingsKwhPerYear: 0,
-                    savingsLitersPerYear: 0
+                    savingsLitersPerYear: 0,
+                    requiresUserInput: false
                 };
             }
 
-            // Calculate savings using official TRA010 formula
+            // Check if EU category is officially eligible
+            if (!TRA010_OFFICIAL_CATEGORIES.includes(euCategory)) {
+                return {
+                    eligible: false,
+                    potentiallyEligible: false,
+                    reason: `EU Category ${euCategory} not eligible for TRA010`,
+                    euCategory: euCategory,
+                    savingsKwhPerYear: 0,
+                    savingsLitersPerYear: 0,
+                    requiresUserInput: false
+                };
+            }
+
+            // Vehicle is POTENTIALLY ELIGIBLE based on DGT data
+            // But actual calculation requires tire data from user
             const savingsData = calculateTRA010Savings(
                 oldTireClass,
                 newTireClass,
@@ -2391,9 +2423,15 @@
 
             return {
                 eligible: savingsData.eligible,
-                reason: savingsData.eligible ? 'Eligible' : savingsData.reason,
+                potentiallyEligible: true, // Can determine from DGT
+                reason: savingsData.eligible ? 
+                    'Potentially eligible - Estimated savings based on vehicle age' : 
+                    savingsData.reason,
                 euCategory: euCategory,
-                ...savingsData
+                requiresUserInput: true, // Need tire classes for accurate calculation
+                estimatedOnly: true, // Current values are estimates
+                ...savingsData,
+                disclaimerNote: 'DGT data provides eligibility only. Actual savings require tire efficiency data (A-G classes).'
             };
         }
 

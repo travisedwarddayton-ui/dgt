@@ -677,8 +677,51 @@
                     </div>
                 </div>
             </div>
+
+            <!-- ZBE & ITV Map Section -->
+            <div class="chart-card full-width" style="margin-top: 30px;">
+                <div class="chart-header">
+                    <div>
+                        <div class="chart-title">🗺️ Mapa de Zonas de Bajas Emisiones (ZBE) y Estaciones ITV</div>
+                        <div class="chart-subtitle">Zonas de bajas emisiones en España con ubicaciones de estaciones ITV</div>
+                    </div>
+                    <div style="display: flex; gap: 10px;">
+                        <button class="btn btn-secondary" onclick="toggleAllZBE(true)">✅ Mostrar Todas</button>
+                        <button class="btn btn-secondary" onclick="toggleAllZBE(false)">❌ Ocultar Todas</button>
+                    </div>
+                </div>
+
+                <!-- Map Controls -->
+                <div style="background: #f8f9fa; padding: 15px; border-radius: 8px; margin-bottom: 15px;">
+                    <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; max-height: 200px; overflow-y: auto;" id="zbeControls">
+                        <!-- Will be populated with checkboxes for each ZBE -->
+                    </div>
+                </div>
+
+                <!-- Map Container -->
+                <div id="map" style="height: 600px; border-radius: 12px; overflow: hidden;"></div>
+
+                <!-- Legend -->
+                <div style="margin-top: 15px; padding: 15px; background: #f8f9fa; border-radius: 8px;">
+                    <div style="font-weight: 600; margin-bottom: 10px;">Leyenda:</div>
+                    <div style="display: flex; gap: 20px; flex-wrap: wrap;">
+                        <div style="display: flex; align-items: center; gap: 8px;">
+                            <div style="width: 20px; height: 20px; background: rgba(255, 0, 0, 0.3); border: 2px solid #ff0000; border-radius: 4px;"></div>
+                            <span>Zonas de Bajas Emisiones (ZBE)</span>
+                        </div>
+                        <div style="display: flex; align-items: center; gap: 8px;">
+                            <div style="width: 20px; height: 20px; background: #4CAF50; border-radius: 50%;"></div>
+                            <span>🚗 Estaciones ITV</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
         </div>
     </div>
+
+    <!-- Leaflet CSS and JS for map -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 
     <script>
         // Firebase configuration (same as index.html)
@@ -838,6 +881,9 @@
 
             // Render CAE Summary
             renderCAESummary();
+
+            // Initialize ZBE & ITV Map
+            setTimeout(() => initializeMap(), 500);
 
             console.log('✅ Dashboard rendered successfully');
         }
@@ -1189,6 +1235,195 @@
             console.log('📅 Scheduling service for:', matricula);
             // TODO: Implement service scheduling
             alert(`Programar servicio para ${matricula}\n\nFunción en desarrollo`);
+        }
+
+        // ==========================================
+        // ZBE & ITV MAP FUNCTIONALITY
+        // ==========================================
+
+        let map = null;
+        let zbeLayerGroup = null;
+        let itvLayerGroup = null;
+        const zbeLayersMap = {};
+
+        // List of all ZBE XML files
+        const zbeFiles = [
+            'ACoruña', 'AlcalaDeHenares', 'Avila', 'Barcelona', 'Benidorm', 'Bilbao',
+            'Cartagena', 'Castellon', 'CerdanyolaDelValles', 'Donostia-SanSebastian',
+            'DosHermanas', 'ElPratDeLlobregat', 'Fuenlabrada', 'Gava', 'Girona',
+            'Granada', 'Granollers', 'LasRozas', 'Lleida', 'Madrid', 'MadridCentral',
+            'Malaga', 'Manlleu', 'Mataro', 'MolinaDeSegura', 'Motril', 'Oviedo',
+            'Palma', 'PamplonaEnsanche', 'Pontevedra', 'Reus', 'RondasDeBarcelona',
+            'Rubi', 'Sabadell', 'Salamanca', 'SantBoiDeLlobregat', 'SantCugatDelValles',
+            'SantJoanDespi', 'SevillaCartuja', 'Tarragona', 'Terrasa', 'Torremolinos',
+            'Valladolid', 'Viladecans', 'VitoriaGasteiz'
+        ];
+
+        // Sample ITV stations in Spain (major cities)
+        const itvStations = [
+            { name: 'ITV Madrid Centro', lat: 40.4168, lng: -3.7038 },
+            { name: 'ITV Barcelona Nord', lat: 41.3851, lng: 2.1734 },
+            { name: 'ITV Valencia', lat: 39.4699, lng: -0.3763 },
+            { name: 'ITV Sevilla', lat: 37.3891, lng: -5.9845 },
+            { name: 'ITV Zaragoza', lat: 41.6488, lng: -0.8891 },
+            { name: 'ITV Málaga', lat: 36.7213, lng: -4.4214 },
+            { name: 'ITV Bilbao', lat: 43.2627, lng: -2.9253 },
+            { name: 'ITV Alicante', lat: 38.3452, lng: -0.4810 },
+            { name: 'ITV Valladolid', lat: 41.6523, lng: -4.7245 },
+            { name: 'ITV Córdoba', lat: 37.8882, lng: -4.7794 }
+        ];
+
+        function initializeMap() {
+            console.log('🗺️ Initializing ZBE & ITV map...');
+
+            // Initialize Leaflet map centered on Spain
+            map = L.map('map').setView([40.4168, -3.7038], 6);
+
+            // Add OpenStreetMap tiles
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                maxZoom: 19,
+                attribution: '© OpenStreetMap contributors'
+            }).addTo(map);
+
+            // Create layer groups
+            zbeLayerGroup = L.layerGroup().addTo(map);
+            itvLayerGroup = L.layerGroup().addTo(map);
+
+            // Add ITV stations
+            addITVStations();
+
+            // Generate ZBE controls
+            generateZBEControls();
+
+            // Load initial ZBE zones (first 5 for performance)
+            loadInitialZBEZones();
+        }
+
+        function addITVStations() {
+            itvStations.forEach(station => {
+                const marker = L.circleMarker([station.lat, station.lng], {
+                    radius: 8,
+                    fillColor: '#4CAF50',
+                    color: '#2E7D32',
+                    weight: 2,
+                    opacity: 1,
+                    fillOpacity: 0.8
+                }).bindPopup(`
+                    <strong>🚗 ${station.name}</strong><br/>
+                    <small>Coordenadas: ${station.lat.toFixed(4)}, ${station.lng.toFixed(4)}</small>
+                `);
+                marker.addTo(itvLayerGroup);
+            });
+            console.log(`✅ Added ${itvStations.length} ITV stations`);
+        }
+
+        function generateZBEControls() {
+            const container = document.getElementById('zbeControls');
+            zbeFiles.forEach((city, index) => {
+                const label = document.createElement('label');
+                label.style.cssText = 'display: flex; align-items: center; gap: 8px; cursor: pointer; padding: 8px; border-radius: 6px; transition: background 0.2s;';
+                label.onmouseover = () => label.style.background = '#e9ecef';
+                label.onmouseout = () => label.style.background = 'transparent';
+
+                const checkbox = document.createElement('input');
+                checkbox.type = 'checkbox';
+                checkbox.id = `zbe-${city}`;
+                checkbox.dataset.city = city;
+                checkbox.onchange = () => toggleZBELayer(city, checkbox.checked);
+                
+                const cityName = city.replace(/([A-Z])/g, ' $1').trim();
+                label.appendChild(checkbox);
+                label.appendChild(document.createTextNode(cityName));
+                container.appendChild(label);
+            });
+        }
+
+        async function loadInitialZBEZones() {
+            // Load first 5 ZBE zones automatically
+            const initialCities = ['Barcelona', 'Madrid', 'MadridCentral', 'Valencia', 'Sevilla'];
+            for (const city of initialCities) {
+                const checkbox = document.getElementById(`zbe-${city}`);
+                if (checkbox) {
+                    checkbox.checked = true;
+                    await loadZBEZone(city);
+                }
+            }
+        }
+
+        async function loadZBEZone(city) {
+            if (zbeLayersMap[city]) {
+                console.log(`ℹ️ ZBE zone ${city} already loaded`);
+                return;
+            }
+
+            try {
+                console.log(`📥 Loading ZBE zone: ${city}...`);
+                const url = `https://infocar.dgt.es/datex2/v3/dgt/zbe/ControledZonePublication/${city}.xml`;
+                
+                const response = await fetch(url);
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}`);
+                }
+
+                const xmlText = await response.text();
+                const parser = new DOMParser();
+                const xmlDoc = parser.parseFromString(xmlText, 'text/xml');
+
+                // Extract polygon coordinates
+                const coordinates = xmlDoc.querySelectorAll('loc\\:openlrCoordinates, openlrCoordinates');
+                const latLngs = [];
+
+                coordinates.forEach(coord => {
+                    const lat = parseFloat(coord.querySelector('loc\\:latitude, latitude')?.textContent);
+                    const lng = parseFloat(coord.querySelector('loc\\:longitude, longitude')?.textContent);
+                    if (!isNaN(lat) && !isNaN(lng)) {
+                        latLngs.push([lat, lng]);
+                    }
+                });
+
+                if (latLngs.length > 0) {
+                    const polygon = L.polygon(latLngs, {
+                        color: '#ff0000',
+                        fillColor: '#ff0000',
+                        fillOpacity: 0.2,
+                        weight: 2
+                    }).bindPopup(`
+                        <strong>🚫 ${city.replace(/([A-Z])/g, ' $1').trim()}</strong><br/>
+                        <small>Zona de Bajas Emisiones</small><br/>
+                        <small>${latLngs.length} puntos de perímetro</small>
+                    `);
+
+                    zbeLayersMap[city] = polygon;
+                    polygon.addTo(zbeLayerGroup);
+                    console.log(`✅ Loaded ZBE zone: ${city} (${latLngs.length} coordinates)`);
+                } else {
+                    console.warn(`⚠️ No coordinates found for ${city}`);
+                }
+            } catch (error) {
+                console.error(`❌ Error loading ZBE zone ${city}:`, error);
+            }
+        }
+
+        function toggleZBELayer(city, show) {
+            if (show) {
+                loadZBEZone(city);
+            } else {
+                if (zbeLayersMap[city]) {
+                    zbeLayerGroup.removeLayer(zbeLayersMap[city]);
+                    delete zbeLayersMap[city];
+                    console.log(`🗑️ Removed ZBE zone: ${city}`);
+                }
+            }
+        }
+
+        function toggleAllZBE(show) {
+            zbeFiles.forEach(city => {
+                const checkbox = document.getElementById(`zbe-${city}`);
+                if (checkbox) {
+                    checkbox.checked = show;
+                    toggleZBELayer(city, show);
+                }
+            });
         }
 
         console.log('✅ Dashboard script loaded');

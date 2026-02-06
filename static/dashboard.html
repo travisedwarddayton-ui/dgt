@@ -439,11 +439,13 @@
 
         <!-- Error state (hidden by default) -->
         <div class="error-container" id="errorContainer" style="display: none;">
-            <div class="error-icon">⚠️</div>
-            <h2 class="error-title">Error al Cargar Dashboard</h2>
+            <div class="error-icon" id="errorIcon">⚠️</div>
+            <h2 class="error-title" id="errorTitle">Error al Cargar Dashboard</h2>
             <p class="error-message" id="errorMessage"></p>
-            <button class="btn btn-primary" onclick="location.reload()">🔄 Reintentar</button>
-            <a href="/index.html" class="btn btn-secondary">← Volver a Inicio</a>
+            <div id="errorActions" style="display: flex; gap: 12px; justify-content: center; margin-top: 20px;">
+                <button class="btn btn-primary" onclick="location.reload()">🔄 Reintentar</button>
+                <a href="/" class="btn btn-secondary">← Volver a Inicio</a>
+            </div>
         </div>
 
         <!-- Main dashboard content (hidden by default) -->

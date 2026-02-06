@@ -166,8 +166,43 @@
                 // User is signed in
                 console.log('✅ User authenticated:', user.email);
                 
+                // Migrate anonymous session data to user account
+                const oldSessionId = localStorage.getItem('cae_session_id');
+                const newSessionId = user.uid;
+                
+                if (oldSessionId && oldSessionId !== newSessionId && oldSessionId.startsWith('session_')) {
+                    console.log('🔄 Migrating data from anonymous session to user account...');
+                    console.log('  Old session:', oldSessionId);
+                    console.log('  New session:', newSessionId);
+                    
+                    // Call backend to migrate session data
+                    try {
+                        const response = await fetch(`${API_BASE}/migrate-session`, {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json'
+                            },
+                            body: JSON.stringify({
+                                old_session_id: oldSessionId,
+                                new_session_id: newSessionId,
+                                user_email: user.email
+                            })
+                        });
+                        
+                        const result = await response.json();
+                        if (result.success) {
+                            console.log('✅ Session data migrated successfully');
+                            console.log('  Vehicles migrated:', result.vehicles_migrated);
+                        } else {
+                            console.warn('⚠️ Session migration failed:', result.error);
+                        }
+                    } catch (error) {
+                        console.error('❌ Error migrating session:', error);
+                    }
+                }
+                
                 // Update SESSION_ID to use Firebase UID
-                SESSION_ID = user.uid;
+                SESSION_ID = newSessionId;
                 localStorage.setItem('cae_session_id', SESSION_ID);
                 
                 // Update UI to show user profile (with null safety)

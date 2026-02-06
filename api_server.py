@@ -2336,6 +2336,95 @@ def cancel_subscription():
         return jsonify({'success': False, 'error': str(e)}), 500
 
 
+@app.route('/api/migrate-session', methods=['POST', 'OPTIONS'])
+def migrate_session():
+    """
+    Migrate anonymous session data to authenticated user account
+    When a user signs in, all their previous anonymous uploads should be linked to their account
+    """
+    if request.method == 'OPTIONS':
+        return '', 200
+    
+    try:
+        data = request.get_json()
+        old_session_id = data.get('old_session_id')
+        new_session_id = data.get('new_session_id')
+        user_email = data.get('user_email')
+        
+        if not old_session_id or not new_session_id:
+            return jsonify({'success': False, 'error': 'Both old and new session IDs required'}), 400
+        
+        # Don't migrate if they're the same
+        if old_session_id == new_session_id:
+            return jsonify({'success': True, 'message': 'Session IDs are the same, no migration needed', 'vehicles_migrated': 0})
+        
+        db = get_db()
+        
+        # Migrate vehicles collection
+        vehicles_result = db['vehicles'].update_many(
+            {'session_id': old_session_id},
+            {'$set': {'session_id': new_session_id, 'user_email': user_email, 'migrated_at': datetime.now()}}
+        )
+        
+        # Migrate tra050_analysis collection
+        tra050_result = db['tra050_analysis'].update_many(
+            {'session_id': old_session_id},
+            {'$set': {'session_id': new_session_id, 'user_email': user_email, 'migrated_at': datetime.now()}}
+        )
+        
+        # Migrate tra010_analysis collection
+        tra010_result = db['tra010_analysis'].update_many(
+            {'session_id': old_session_id},
+            {'$set': {'session_id': new_session_id, 'user_email': user_email, 'migrated_at': datetime.now()}}
+        )
+        
+        # Migrate tra020_analysis collection
+        tra020_result = db['tra020_analysis'].update_many(
+            {'session_id': old_session_id},
+            {'$set': {'session_id': new_session_id, 'user_email': user_email, 'migrated_at': datetime.now()}}
+        )
+        
+        # Migrate tra_fichas collection
+        fichas_result = db['tra_fichas'].update_many(
+            {'session_id': old_session_id},
+            {'$set': {'session_id': new_session_id, 'user_email': user_email, 'migrated_at': datetime.now()}}
+        )
+        
+        total_migrated = (
+            vehicles_result.modified_count +
+            tra050_result.modified_count +
+            tra010_result.modified_count +
+            tra020_result.modified_count +
+            fichas_result.modified_count
+        )
+        
+        print(f"✅ Session migrated: {old_session_id} -> {new_session_id}")
+        print(f"   User: {user_email}")
+        print(f"   Vehicles: {vehicles_result.modified_count}")
+        print(f"   TRA050: {tra050_result.modified_count}")
+        print(f"   TRA010: {tra010_result.modified_count}")
+        print(f"   TRA020: {tra020_result.modified_count}")
+        print(f"   Fichas: {fichas_result.modified_count}")
+        print(f"   Total records: {total_migrated}")
+        
+        return jsonify({
+            'success': True,
+            'message': 'Session data migrated successfully',
+            'vehicles_migrated': vehicles_result.modified_count,
+            'tra050_migrated': tra050_result.modified_count,
+            'tra010_migrated': tra010_result.modified_count,
+            'tra020_migrated': tra020_result.modified_count,
+            'fichas_migrated': fichas_result.modified_count,
+            'total_records': total_migrated,
+            'old_session_id': old_session_id,
+            'new_session_id': new_session_id
+        })
+        
+    except Exception as e:
+        print(f"❌ Migration error: {e}")
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
 if __name__ == '__main__':
     print("🚀 CAE Calculator REST API Server")
     print("=" * 70)

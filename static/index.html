@@ -1856,6 +1856,58 @@
         // Conversion factor: 9.6 kWh per liter (official)
         const TRA010_KWH_PER_LITER = 9.6;
 
+        // ========================================
+        // TRA050: ELECTRIC VEHICLE SUBSTITUTION
+        // ========================================
+
+        // TRA050 Fuel Conversion Factors (kWh per unit)
+        const TRA050_CONVERSION_FACTORS = {
+            'GASOLINA': 9.19,      // kWh/L
+            'DIESEL': 10.00,       // kWh/L
+            'DIÉSEL': 10.00,       // kWh/L (alternative spelling)
+            'GLP': 7.16,           // kWh/L
+            'GAS NATURAL': 13.33,  // kWh/kg
+            'NATURAL GAS': 13.33   // kWh/kg
+        };
+
+        // TRA050 Old Vehicle Consumption (CVA) - Annex II (L/100km or kg/100km for natural gas)
+        const TRA050_OLD_VEHICLE_CONSUMPTION = {
+            'M1_GASOLINA': 7.89,
+            'M1_DIESEL': 6.99,
+            'M1_GLP': 6.45,
+            'M1_GAS_NATURAL': 4.88,
+            'M1_HIBRIDO_GASOLINA': 5.135,
+            'M1_HIBRIDO_DIESEL': 5.18,
+            'N1_SMALL_GASOLINA': 7.05,
+            'N1_SMALL_DIESEL': 5.63,
+            'N1_SMALL_GAS_NATURAL': 8.28,
+            'N1_LARGE_GASOLINA': 6.22,
+            'N1_LARGE_DIESEL': 7.4,
+            'N1_TRUCK_DIESEL': 11.5,   // <3500kg
+            'N2_DIESEL': 19,
+            'N3_DIESEL': 35,
+            'M2_DIESEL': 15.5,
+            'M3_DIESEL': 21,
+            'M3_GAS_NATURAL': 36.6,
+            'L_GASOLINA': 2.9
+        };
+
+        // TRA050 New Vehicle Consumption (CVN) - Annex II (kWh/100km)
+        const TRA050_NEW_VEHICLE_CONSUMPTION = {
+            'M1': 17.92,
+            'M3': 86.70,
+            'N1': 20.84,
+            'N2': 47.71,
+            'N3': 118.53,
+            'L3e': 4.84,
+            'L5e': 9.34,
+            'L6e': 19.45,
+            'L7e': 18.54
+        };
+
+        // TRA050 Annual Kilometers (reuse TRA010 data, can be overridden)
+        const TRA050_ANNUAL_KM = TRA010_ANNUAL_KM;
+
         // EU Vehicle Categories for TRA010 Eligibility
         // Note: Based on DGT data, we can only check POTENTIAL eligibility
         // Actual TRA010 requires tire labeling data (not in DGT)
@@ -2334,16 +2386,25 @@
                 // Calculate TRA010 eligibility and savings
                 const tra010Data = calculateTRA010Eligibility(v, tipoNormalized, numTires, oldTireClass, newTireClass);
                 
+                // Calculate TRA050 eligibility and savings
+                const tra050Eligible = calculateTRA050Eligibility(v);
+                const tra050Data = tra050Eligible ? calculateTRA050Savings(v, tipoNormalized) : {
+                    eligible: false,
+                    savingsKwhPerYear: 0,
+                    caeValueEur: 0
+                };
+                
                 return {
                     ...v,
                     tipo_normalized: tipoNormalized,
-                    tra050_eligible: calculateTRA050Eligibility(v),
+                    tra050_eligible: tra050Data.eligible,
+                    tra050_data: tra050Data,
                     tra010_eligible: tra010Data.eligible,
                     tra010_data: tra010Data,
-                    // Use scientific calculation for TRA010, estimation for others
-                    estimated_cae_eur: tra010Data.eligible ? 
-                        (tra010Data.savingsKwhPerYear * 0.12) : // €0.12/kWh average rate
-                        Math.floor(Math.random() * 1500) + 500
+                    // Use scientific calculation for both TRA050 and TRA010
+                    estimated_cae_eur: tra050Data.eligible ? tra050Data.caeValueEur :
+                                      tra010Data.eligible ? (tra010Data.savingsKwhPerYear * 0.12) :
+                                      Math.floor(Math.random() * 1500) + 500
                 };
             });
         }
@@ -2444,15 +2505,158 @@
             };
         }
 
+        // ========================================
+        // TRA050 IMPLEMENTATION
+        // ========================================
+
+        function getTRA050OldVehicleConsumption(tipoNormalized, combustible, peso) {
+            // Normalize fuel type
+            const fuelUpper = (combustible || '').toUpperCase().trim();
+            const fuel = fuelUpper.includes('DIESEL') || fuelUpper.includes('DIÉSEL') ? 'DIESEL' :
+                        fuelUpper.includes('GASOLINA') ? 'GASOLINA' :
+                        fuelUpper.includes('GLP') ? 'GLP' :
+                        fuelUpper.includes('GAS NATURAL') || fuelUpper.includes('NATURAL GAS') ? 'GAS_NATURAL' :
+                        fuelUpper.includes('HIBRIDO') && fuelUpper.includes('GASOLINA') ? 'HIBRIDO_GASOLINA' :
+                        fuelUpper.includes('HIBRIDO') && fuelUpper.includes('DIESEL') ? 'HIBRIDO_DIESEL' :
+                        'GASOLINA'; // Default fallback
+
+            // Determine lookup key based on vehicle type
+            let key = '';
+            
+            if (tipoNormalized === 'Turismo') {
+                key = `M1_${fuel}`;
+            } else if (tipoNormalized === 'Furgoneta') {
+                // Distinguish small vs large vans by weight
+                if (peso > 0 && peso <= 2000) {
+                    key = `N1_SMALL_${fuel}`;
+                } else {
+                    key = `N1_LARGE_${fuel}`;
+                }
+            } else if (tipoNormalized === 'Camión') {
+                if (peso > 0 && peso < 3500) {
+                    key = `N1_TRUCK_${fuel}`;
+                } else if (peso >= 3500 && peso <= 12000) {
+                    key = `N2_${fuel}`;
+                } else {
+                    key = `N3_${fuel}`;
+                }
+            } else if (tipoNormalized === 'Autobús') {
+                if (peso > 0 && peso <= 5000) {
+                    key = `M2_${fuel}`;
+                } else {
+                    key = `M3_${fuel}`;
+                }
+            } else if (tipoNormalized === 'Motocicleta' || tipoNormalized === 'Ciclomotor') {
+                key = `L_${fuel}`;
+            }
+
+            return TRA050_OLD_VEHICLE_CONSUMPTION[key] || 0;
+        }
+
+        function getTRA050NewVehicleConsumption(tipoNormalized) {
+            // Map to EU categories for electric vehicles
+            if (tipoNormalized === 'Turismo') {
+                return TRA050_NEW_VEHICLE_CONSUMPTION['M1'];
+            } else if (tipoNormalized === 'Furgoneta') {
+                return TRA050_NEW_VEHICLE_CONSUMPTION['N1'];
+            } else if (tipoNormalized === 'Camión') {
+                return TRA050_NEW_VEHICLE_CONSUMPTION['N2']; // Default to N2
+            } else if (tipoNormalized === 'Autobús') {
+                return TRA050_NEW_VEHICLE_CONSUMPTION['M3'];
+            } else if (tipoNormalized === 'Motocicleta') {
+                return TRA050_NEW_VEHICLE_CONSUMPTION['L3e']; // Default motorcycle
+            } else if (tipoNormalized === 'Ciclomotor') {
+                return TRA050_NEW_VEHICLE_CONSUMPTION['L5e']; // Default moped
+            }
+            
+            return 0;
+        }
+
+        function calculateTRA050Savings(vehicle, tipoNormalized) {
+            // Get old vehicle consumption (CVA)
+            const CVA = getTRA050OldVehicleConsumption(tipoNormalized, vehicle.combustible, vehicle.peso);
+            
+            if (CVA === 0) {
+                return {
+                    eligible: false,
+                    reason: 'Unknown old vehicle consumption data',
+                    savingsKwhPerYear: 0,
+                    caeValueEur: 0
+                };
+            }
+
+            // Get conversion factor (f)
+            const fuelUpper = (vehicle.combustible || '').toUpperCase().trim();
+            const fuelKey = fuelUpper.includes('DIESEL') || fuelUpper.includes('DIÉSEL') ? 'DIESEL' :
+                           fuelUpper.includes('GASOLINA') ? 'GASOLINA' :
+                           fuelUpper.includes('GLP') ? 'GLP' :
+                           (fuelUpper.includes('GAS NATURAL') || fuelUpper.includes('NATURAL GAS')) ? 'GAS NATURAL' :
+                           'GASOLINA';
+            
+            const f = TRA050_CONVERSION_FACTORS[fuelKey] || 9.19; // Default gasoline
+
+            // Get new vehicle consumption (CVN)
+            const CVN = getTRA050NewVehicleConsumption(tipoNormalized);
+            
+            if (CVN === 0) {
+                return {
+                    eligible: false,
+                    reason: 'Unknown new vehicle consumption data',
+                    savingsKwhPerYear: 0,
+                    caeValueEur: 0
+                };
+            }
+
+            // Get annual kilometers (L)
+            const L = TRA050_ANNUAL_KM[tipoNormalized] || 13073; // Default to Turismo average
+
+            // Calculate: AETOTAL = ((CVA × f) - CVN) / 100km × L × FP
+            const FP = 1; // Weighting factor
+            const AETOTAL = ((CVA * f) - CVN) / 100 * L * FP;
+
+            // Calculate CAE value (€0.12/kWh average rate)
+            const caeValue = Math.round(AETOTAL * 0.12);
+
+            return {
+                eligible: true,
+                reason: 'Combustion to electric vehicle substitution',
+                CVA: CVA,
+                f: f,
+                CVN: CVN,
+                L: L,
+                savingsKwhPerYear: Math.round(AETOTAL),
+                caeValueEur: caeValue,
+                formula: `((${CVA} × ${f}) - ${CVN}) / 100 × ${L} = ${Math.round(AETOTAL)} kWh/year`
+            };
+        }
+
         function calculateTRA050Eligibility(vehicle) {
-            // TRA050 is for light vehicles (turismos, etc.)
-            if (vehicle.tipo === 'TURISMO' || vehicle.tipo === 'AUTOMOVIL') {
-                return true;
+            // Check if vehicle is combustion engine (has combustible field)
+            if (!vehicle.combustible || vehicle.combustible.trim() === '') {
+                return false; // Not a combustion vehicle
             }
-            if (vehicle.peso > 0 && vehicle.peso <= 3500) {
-                return true;
+
+            // Check if it's an electric vehicle (should not be for TRA050 old vehicle)
+            const fuelUpper = (vehicle.combustible || '').toUpperCase();
+            if (fuelUpper.includes('ELECTRICO') || fuelUpper.includes('ELECTRIC')) {
+                return false; // Already electric, not eligible
             }
-            return Math.random() > 0.5; // Fallback estimation
+
+            // Normalize vehicle type
+            const tipoNormalized = normalizeTipoVehiculo(vehicle.tipo);
+
+            // Check if vehicle type is eligible (M, N, L categories)
+            const eligibleTypes = ['Turismo', 'Furgoneta', 'Camión', 'Autobús', 'Motocicleta', 'Ciclomotor'];
+            if (!eligibleTypes.includes(tipoNormalized)) {
+                return false;
+            }
+
+            // For TRA050, we assume eligibility for all combustion vehicles in valid categories
+            // Actual implementation would need to check:
+            // - Ownership duration > 1 year
+            // - Proof of disposal/transfer
+            // - New vehicle is pure electric
+            return true;
         }
 
         function updateFilesList() {
@@ -2509,17 +2713,25 @@
                 // Calculate summaries
                 const totalVehicles = allVehicles.length;
                 
-                // TRA050 - Light vehicles
+                // TRA050 - Electric Vehicle Substitution (Official Calculation)
                 const tra050Vehicles = allVehicles.filter(v => v.tra050_eligible);
                 const tra050Eligible = tra050Vehicles.length;
                 const tra050Rate = totalVehicles > 0 ? Math.round((tra050Eligible / totalVehicles) * 100) : 0;
-                const tra050TotalCAE = tra050Vehicles.reduce((sum, v) => sum + (v.estimated_cae_eur || 0), 0);
-                const tra050TotalKwh = Math.round(tra050TotalCAE * 2.5); // Estimate: €1 ≈ 2.5 kWh
+                
+                // Use scientific calculation from tra050_data
+                const tra050TotalKwh = tra050Vehicles.reduce((sum, v) => {
+                    return sum + (v.tra050_data?.savingsKwhPerYear || 0);
+                }, 0);
+                
+                // Calculate CAE value from kWh savings
+                const tra050TotalCAE = tra050Vehicles.reduce((sum, v) => {
+                    return sum + (v.tra050_data?.caeValueEur || 0);
+                }, 0);
                 
                 document.getElementById('tra050Eligible').textContent = tra050Eligible;
                 document.getElementById('tra050Rate').textContent = tra050Rate + '%';
                 document.getElementById('tra050Value').textContent = '€' + Math.round(tra050TotalCAE).toLocaleString('es-ES');
-                document.getElementById('tra050Kwh').textContent = tra050TotalKwh.toLocaleString('es-ES');
+                document.getElementById('tra050Kwh').textContent = Math.round(tra050TotalKwh).toLocaleString('es-ES');
                 
                 // TRA010 - Tire Replacement (Official Calculation)
                 const tra010Vehicles = allVehicles.filter(v => v.tra010_eligible);

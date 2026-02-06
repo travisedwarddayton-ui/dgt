@@ -570,6 +570,13 @@
                     body: JSON.stringify(data)
                 });
                 
+                // Check if response is actually JSON
+                const contentType = response.headers.get('content-type');
+                if (!contentType || !contentType.includes('application/json')) {
+                    console.warn('⚠️ Backend returned non-JSON response (likely not available in production)');
+                    return { success: false, error: 'Backend not available' };
+                }
+                
                 const result = await response.json();
                 
                 if (response.ok && result.success) {
@@ -3360,6 +3367,15 @@
                     })
                 });
                 
+                // Check if response is JSON
+                const contentType = response.headers.get('content-type');
+                if (!contentType || !contentType.includes('application/json')) {
+                    // Backend not available - show contact message instead
+                    showToast('💬 Para suscribirte, por favor contacta con nosotros vía WhatsApp usando el botón verde', 'info');
+                    closeSubscriptionModal();
+                    return;
+                }
+                
                 const data = await response.json();
                 
                 if (data.success) {
@@ -3391,6 +3407,13 @@
                         }
                     }
                 );
+                
+                // Check if response is JSON
+                const contentType = response.headers.get('content-type');
+                if (!contentType || !contentType.includes('application/json')) {
+                    console.warn('⚠️ Subscription backend not available - assuming free tier');
+                    return false;
+                }
                 
                 const data = await response.json();
                 

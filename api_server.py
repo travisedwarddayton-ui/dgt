@@ -19,6 +19,17 @@ from bson import json_util
 import json
 from datetime import datetime
 
+# Import Cloud Storage service
+try:
+    from storage_service import CloudStorageService
+    storage = CloudStorageService()
+    CLOUD_STORAGE_ENABLED = True
+    print("✅ Cloud Storage service initialized")
+except Exception as e:
+    print(f"⚠️ Cloud Storage initialization failed: {e}")
+    storage = None
+    CLOUD_STORAGE_ENABLED = False
+
 # Import authentication module
 # COMMENTED OUT - Authentication disabled for now
 # from auth import create_user, authenticate_user, validate_session, logout_user
@@ -2016,6 +2027,9 @@ def save_pdf_data():
         vehicles = data.get('vehicles', [])
         filename = data.get('filename')
         filesize = data.get('filesize')
+        pdf_base64 = data.get('pdf_data')  # Base64 encoded PDF file
+        filiacion = data.get('filiacion', 'TRA050')  # Document type (e.g., TRA050)
+        session_id = data.get('session_id')  # User session ID
         
         if not vehicles:
             return jsonify({'success': False, 'error': 'No vehicle data provided'}), 400
@@ -2024,20 +2038,54 @@ def save_pdf_data():
         
         # Create a document for each vehicle with user association
         saved_count = 0
+        cloud_storage_urls = []  # Track uploaded file URLs
+        
         for vehicle in vehicles:
+            matricula = vehicle.get('matricula')
+            cloud_storage_path = None
+            
+            # Upload PDF to Cloud Storage if available and data provided
+            if CLOUD_STORAGE_ENABLED and storage and pdf_base64 and matricula and session_id and filiacion:
+                try:
+                    # Convert base64 to bytes
+                    import base64
+                    if 'base64,' in pdf_base64:
+                        pdf_base64 = pdf_base64.split('base64,')[1]
+                    pdf_bytes = base64.b64decode(pdf_base64)
+                    
+                    # Upload to Cloud Storage with proper folder structure
+                    cloud_storage_path = storage.upload_dgt_pdf(
+                        filiacion=filiacion,
+                        session_id=session_id,
+                        matricula=matricula,
+                        file_data=pdf_bytes,
+                        filename=filename
+                    )
+                    cloud_storage_urls.append(cloud_storage_path)
+                    print(f"📤 PDF uploaded to Cloud Storage: {cloud_storage_path}")
+                except Exception as e:
+                    print(f"⚠️ Cloud Storage upload failed: {e}")
+                    # Continue with MongoDB storage as fallback
+            
             vehicle_record = {
                 'upload_timestamp': datetime.now(),
                 'filename': filename,
                 'filesize': filesize,
+                
+                # ===== CLOUD STORAGE =====
+                'cloud_storage_path': cloud_storage_path,  # gs://spain-dgt/{filiacion}/{session}/{matricula}/dgt/...
+                'cloud_storage_enabled': CLOUD_STORAGE_ENABLED,
                 
                 # ===== AUTHENTICATED USER DATA (PRIMARY KEY!) =====
                 'user_id': user_id,  # Firebase UID - this is the primary identifier!
                 'email': email,
                 'display_name': display_name,
                 'is_authenticated': is_authenticated,
+                'session_id': session_id,  # User session ID
+                'filiacion': filiacion,  # Document type
                 
                 # ===== VEHICLE DATA =====
-                'matricula': vehicle.get('matricula'),
+                'matricula': matricula,
                 'marca': vehicle.get('marca'),
                 'modelo': vehicle.get('modelo'),
                 'tipo_vehiculo': vehicle.get('tipo_vehiculo', 'Turismo'),
@@ -2065,7 +2113,9 @@ def save_pdf_data():
             'success': True,
             'saved_count': saved_count,
             'user_id': user_id,
-            'user_email': email
+            'user_email': email,
+            'cloud_storage_enabled': CLOUD_STORAGE_ENABLED,
+            'cloud_storage_urls': cloud_storage_urls if CLOUD_STORAGE_ENABLED else []
         })
         
     except Exception as e:
@@ -2110,6 +2160,7 @@ def upload_evidence():
         filename = data.get('filename')
         file_type = data.get('file_type', 'application/octet-stream')
         matricula = data.get('matricula')
+        filiacion = data.get('filiacion', 'TRA050')  # Document type
         document_id = data.get('document_id')
         timestamp = data.get('timestamp')
         file_data = data.get('file_data')
@@ -2117,6 +2168,36 @@ def upload_evidence():
         
         if not session_id or not file_data:
             return jsonify({'success': False, 'error': 'Missing required fields'}), 400
+        
+        cloud_storage_path = None
+        
+        # Upload to Cloud Storage if enabled
+        if CLOUD_STORAGE_ENABLED and storage and file_data and matricula and session_id and filiacion:
+            try:
+                # Convert base64 to bytes
+                import base64
+                if 'base64,' in file_data:
+                    file_data_base64 = file_data.split('base64,')[1]
+                else:
+                    file_data_base64 = file_data
+                    
+                file_bytes = base64.b64decode(file_data_base64)
+                
+                # Upload to Cloud Storage with proper folder structure
+                cloud_storage_path = storage.upload_evidence(
+                    filiacion=filiacion,
+                    session_id=session_id,
+                    matricula=matricula,
+                    file_data=file_bytes,
+                    filename=filename,
+                    content_type=file_type
+                )
+                print(f"📸 Evidence uploaded to Cloud Storage: {cloud_storage_path}")
+            except Exception as e:
+                print(f"⚠️ Evidence Cloud Storage upload failed: {e}")
+                import traceback
+                traceback.print_exc()
+                # Continue with MongoDB storage as fallback
         
         db = get_db()
         
@@ -2129,11 +2210,16 @@ def upload_evidence():
             'filename': filename,
             'file_type': file_type,
             'matricula': matricula,
+            'filiacion': filiacion,  # Document type
             'document_id': document_id,
             'timestamp': timestamp,
-            'file_data': file_data,  # Base64 encoded file (any type)
+            'file_data': file_data,  # Base64 encoded file (any type) - kept as fallback
             'analysis': analysis,
-            'file_size': len(file_data) if file_data else 0
+            'file_size': len(file_data) if file_data else 0,
+            
+            # Cloud Storage integration
+            'cloud_storage_path': cloud_storage_path,  # gs://spain-dgt/{filiacion}/{session}/{matricula}/evidence/...
+            'cloud_storage_enabled': CLOUD_STORAGE_ENABLED
         }
         
         # Save to supporting_evidence collection
@@ -2148,7 +2234,9 @@ def upload_evidence():
             'evidence_id': str(result.inserted_id),
             'session_id': session_id,
             'matricula': matricula,
-            'document_id': document_id
+            'document_id': document_id,
+            'cloud_storage_enabled': CLOUD_STORAGE_ENABLED,
+            'cloud_storage_path': cloud_storage_path if CLOUD_STORAGE_ENABLED else None
         })
         
     except Exception as e:
@@ -2231,6 +2319,73 @@ def get_evidence(evidence_id):
         
     except Exception as e:
         print(f"⚠️ Get evidence error: {e}")
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+@app.route('/api/files/<filiacion>/<session_id>/<matricula>', methods=['GET', 'OPTIONS'])
+def list_cloud_storage_files(filiacion, session_id, matricula):
+    """
+    📁 LIST FILES FROM CLOUD STORAGE
+    Lists all files for a specific Filiación/Session/Matricula combination
+    Returns files from both /dgt/ and /evidence/ folders
+    """
+    # Handle CORS preflight
+    if request.method == 'OPTIONS':
+        return jsonify({'status': 'ok'}), 200
+    
+    try:
+        if not CLOUD_STORAGE_ENABLED or not storage:
+            return jsonify({
+                'success': False,
+                'error': 'Cloud Storage not enabled',
+                'cloud_storage_enabled': False
+            }), 503
+        
+        # Get folder type from query parameter (default: both)
+        folder_type = request.args.get('folder_type', 'all')  # 'dgt', 'evidence', or 'all'
+        
+        files = {
+            'dgt': [],
+            'evidence': []
+        }
+        
+        # List DGT files
+        if folder_type in ['all', 'dgt']:
+            try:
+                dgt_files = storage.list_files(filiacion, session_id, matricula, 'dgt')
+                for file_info in dgt_files:
+                    # Generate signed URL for each file
+                    signed_url = storage.get_signed_url(file_info['path'], expiration_hours=24)
+                    file_info['signed_url'] = signed_url
+                    files['dgt'].append(file_info)
+            except Exception as e:
+                print(f"⚠️ Error listing DGT files: {e}")
+        
+        # List Evidence files
+        if folder_type in ['all', 'evidence']:
+            try:
+                evidence_files = storage.list_files(filiacion, session_id, matricula, 'evidence')
+                for file_info in evidence_files:
+                    # Generate signed URL for each file
+                    signed_url = storage.get_signed_url(file_info['path'], expiration_hours=24)
+                    file_info['signed_url'] = signed_url
+                    files['evidence'].append(file_info)
+            except Exception as e:
+                print(f"⚠️ Error listing evidence files: {e}")
+        
+        return jsonify({
+            'success': True,
+            'filiacion': filiacion,
+            'session_id': session_id,
+            'matricula': matricula,
+            'files': files,
+            'total_count': len(files['dgt']) + len(files['evidence']),
+            'cloud_storage_enabled': True
+        })
+        
+    except Exception as e:
+        print(f"⚠️ List Cloud Storage files error: {e}")
+        import traceback
+        traceback.print_exc()
         return jsonify({'success': False, 'error': str(e)}), 500
 
 # ============================================================================

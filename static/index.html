@@ -1828,6 +1828,114 @@
         
         let uploadedFilesData = [];
 
+        // ============================================================
+        // TRA010 OFFICIAL DATA STRUCTURES (EU Regulation 2020/740)
+        // ============================================================
+        
+        // ANNEX II: Energy Savings Table (kWh/km per tire)
+        // Savings when replacing OLD tire class with NEW tire class
+        const TRA010_ENERGY_SAVINGS = {
+            'B': { 'A': 0.0024 },
+            'C': { 'A': 0.0053, 'B': 0.0029 },
+            'D': { 'A': 0.0072, 'B': 0.0048, 'C': 0.0019 },
+            'E': { 'A': 0.0086, 'B': 0.0062, 'C': 0.0034, 'D': 0.0014 },
+            'F': { 'A': 0.0122, 'B': 0.0098, 'C': 0.0070, 'D': 0.0050, 'E': 0.0036 },
+            'G': { 'A': 0.0158, 'B': 0.0134, 'C': 0.0106, 'D': 0.0086, 'E': 0.0072, 'F': 0.0036 }
+        };
+
+        // ANNEX III: Annual Kilometers by Vehicle Type (DGT 2022 averages)
+        const TRA010_ANNUAL_KM = {
+            'Ciclomotor': 1759,
+            'Motocicleta': 2831,
+            'Turismo': 13073,
+            'Furgoneta': 15815,
+            'Camión': 53508,
+            'Autobús': 46607
+        };
+
+        // Conversion factor: 9.6 kWh per liter (official)
+        const TRA010_KWH_PER_LITER = 9.6;
+
+        // EU Vehicle Categories for TRA010 Eligibility
+        const TRA010_ELIGIBLE_CATEGORIES = {
+            'Ciclomotor': 'L',    // Category L: Motorcycles
+            'Motocicleta': 'L',   // Category L: Motorcycles
+            'Turismo': 'M1',      // Category M1: Passenger cars ≤8 seats
+            'Furgoneta': 'N2'     // Category N2: Light commercial vehicles 3.5t-12t
+        };
+
+        // Default tire configuration by vehicle type
+        const TRA010_DEFAULT_TIRES = {
+            'Ciclomotor': 2,
+            'Motocicleta': 2,
+            'Turismo': 4,
+            'Furgoneta': 4,
+            'Camión': 6,
+            'Autobús': 6
+        };
+
+        // TRA010 Functions
+        function getEnergySavingsPerTire(oldClass, newClass) {
+            // Validate inputs
+            const validClasses = ['A', 'B', 'C', 'D', 'E', 'F', 'G'];
+            if (!validClasses.includes(oldClass) || !validClasses.includes(newClass)) {
+                return 0;
+            }
+
+            // No savings if same class or downgrade
+            if (oldClass <= newClass) {
+                return 0;
+            }
+
+            // Lookup from Annex II table
+            return TRA010_ENERGY_SAVINGS[oldClass]?.[newClass] || 0;
+        }
+
+        function calculateTRA010Savings(oldTireClass, newTireClass, numTires, vehicleType, customKm = null) {
+            // Get An (energy savings per tire) from Annex II
+            const An = getEnergySavingsPerTire(oldTireClass, newTireClass);
+            
+            if (An === 0) {
+                return {
+                    eligible: false,
+                    reason: 'No improvement or invalid tire classes',
+                    savingsKwhPerYear: 0,
+                    savingsLitersPerYear: 0
+                };
+            }
+
+            // Get annual kilometers from Annex III
+            const annualKm = customKm || TRA010_ANNUAL_KM[vehicleType] || 0;
+            
+            if (annualKm === 0) {
+                return {
+                    eligible: false,
+                    reason: 'Unknown vehicle type for kilometer data',
+                    savingsKwhPerYear: 0,
+                    savingsLitersPerYear: 0
+                };
+            }
+
+            // Calculate total annual savings: AE_TOTAL = An × N × km
+            const totalKwhPerYear = An * numTires * annualKm;
+            
+            // Convert to liters equivalent using official conversion factor
+            const litersPerYear = totalKwhPerYear / TRA010_KWH_PER_LITER;
+
+            return {
+                eligible: true,
+                An: An,
+                numTires: numTires,
+                annualKm: annualKm,
+                savingsKwhPerYear: totalKwhPerYear,
+                savingsLitersPerYear: litersPerYear,
+                oldTireClass: oldTireClass,
+                newTireClass: newTireClass,
+                vehicleType: vehicleType,
+                formula: `${An} × ${numTires} × ${annualKm} = ${totalKwhPerYear.toFixed(2)} kWh/year`
+            };
+        }
+
         // Haptic Feedback Function for Web
         function triggerHaptic(intensity = 'medium') {
             // Vibration API for mobile browsers
@@ -2188,13 +2296,105 @@
             
             console.log(`📋 Parsed ${vehicles.length} vehicle entries, found ${uniqueVehicles.length} unique vehicle(s)`);
             
-            // Calculate TRA eligibility for each vehicle
-            return uniqueVehicles.map(v => ({
-                ...v,
-                tra050_eligible: calculateTRA050Eligibility(v),
-                tra010_eligible: calculateTRA010Eligibility(v),
-                estimated_cae_eur: Math.floor(Math.random() * 3000) + 1000 // Estimate
-            }));
+            // Calculate TRA eligibility for each vehicle with proper tire data
+            return uniqueVehicles.map(v => {
+                // Determine vehicle tipo normalized
+                const tipoNormalized = normalizeTipoVehiculo(v.tipo);
+                
+                // TRA010: Assign default tire configuration and estimate old tire class
+                const numTires = TRA010_DEFAULT_TIRES[tipoNormalized] || 4;
+                const oldTireClass = estimateOldTireClass(v); // Estimate based on vehicle age/type
+                const newTireClass = 'C'; // Assume upgrade to class C (common improvement target)
+                
+                // Calculate TRA010 eligibility and savings
+                const tra010Data = calculateTRA010Eligibility(v, tipoNormalized, numTires, oldTireClass, newTireClass);
+                
+                return {
+                    ...v,
+                    tipo_normalized: tipoNormalized,
+                    tra050_eligible: calculateTRA050Eligibility(v),
+                    tra010_eligible: tra010Data.eligible,
+                    tra010_data: tra010Data,
+                    // Use scientific calculation for TRA010, estimation for others
+                    estimated_cae_eur: tra010Data.eligible ? 
+                        (tra010Data.savingsKwhPerYear * 0.12) : // €0.12/kWh average rate
+                        Math.floor(Math.random() * 1500) + 500
+                };
+            });
+        }
+
+        function normalizeTipoVehiculo(tipo) {
+            // Map various DGT vehicle type names to standardized types
+            const tipoUpper = (tipo || '').toUpperCase();
+            
+            if (tipoUpper.includes('TURISMO') || tipoUpper.includes('AUTOMOVIL')) {
+                return 'Turismo';
+            }
+            if (tipoUpper.includes('FURGON') || tipoUpper.includes('FURGONETA')) {
+                return 'Furgoneta';
+            }
+            if (tipoUpper.includes('CAMION') || tipoUpper.includes('CAMIÓN')) {
+                return 'Camión';
+            }
+            if (tipoUpper.includes('AUTOBUS') || tipoUpper.includes('AUTOBÚS')) {
+                return 'Autobús';
+            }
+            if (tipoUpper.includes('MOTOCICL')) {
+                return 'Motocicleta';
+            }
+            if (tipoUpper.includes('CICLOM')) {
+                return 'Ciclomotor';
+            }
+            
+            return 'Turismo'; // Default fallback
+        }
+
+        function estimateOldTireClass(vehicle) {
+            // Estimate old tire efficiency class based on vehicle age
+            // Older vehicles typically have lower efficiency tires (E, F, G)
+            // Newer vehicles may already have better tires (C, D)
+            
+            const currentYear = new Date().getFullYear();
+            const matriculacionYear = vehicle.fecha_matriculacion ? 
+                parseInt(vehicle.fecha_matriculacion.split('-')[0]) : currentYear - 10;
+            
+            const vehicleAge = currentYear - matriculacionYear;
+            
+            if (vehicleAge >= 15) return 'G'; // Very old: worst efficiency
+            if (vehicleAge >= 10) return 'F';
+            if (vehicleAge >= 7) return 'E';
+            if (vehicleAge >= 4) return 'D';
+            return 'C'; // Recent vehicles: moderate efficiency
+        }
+
+        function calculateTRA010Eligibility(vehicle, tipoNormalized, numTires, oldTireClass, newTireClass) {
+            // Check if vehicle type is in TRA010 eligible categories (L, M1, N2)
+            const euCategory = TRA010_ELIGIBLE_CATEGORIES[tipoNormalized];
+            
+            if (!euCategory) {
+                return {
+                    eligible: false,
+                    reason: `Vehicle type '${tipoNormalized}' not eligible (only L, M1, N2 categories)`,
+                    euCategory: null,
+                    savingsKwhPerYear: 0,
+                    savingsLitersPerYear: 0
+                };
+            }
+
+            // Calculate savings using official TRA010 formula
+            const savingsData = calculateTRA010Savings(
+                oldTireClass,
+                newTireClass,
+                numTires,
+                tipoNormalized
+            );
+
+            return {
+                eligible: savingsData.eligible,
+                reason: savingsData.eligible ? 'Eligible' : savingsData.reason,
+                euCategory: euCategory,
+                ...savingsData
+            };
         }
 
         function calculateTRA050Eligibility(vehicle) {
@@ -2206,17 +2406,6 @@
                 return true;
             }
             return Math.random() > 0.5; // Fallback estimation
-        }
-
-        function calculateTRA010Eligibility(vehicle) {
-            // TRA010 is for heavy vehicles
-            if (vehicle.tipo === 'FURGON' || vehicle.tipo === 'CAMION') {
-                return true;
-            }
-            if (vehicle.peso > 3500) {
-                return true;
-            }
-            return Math.random() > 0.6; // Fallback estimation
         }
 
         function updateFilesList() {
@@ -2285,17 +2474,23 @@
                 document.getElementById('tra050Value').textContent = '€' + Math.round(tra050TotalCAE).toLocaleString('es-ES');
                 document.getElementById('tra050Kwh').textContent = tra050TotalKwh.toLocaleString('es-ES');
                 
-                // TRA010 - Heavy vehicles
+                // TRA010 - Tire Replacement (Official Calculation)
                 const tra010Vehicles = allVehicles.filter(v => v.tra010_eligible);
                 const tra010Eligible = tra010Vehicles.length;
                 const tra010Rate = totalVehicles > 0 ? Math.round((tra010Eligible / totalVehicles) * 100) : 0;
-                const tra010TotalCAE = tra010Vehicles.reduce((sum, v) => sum + (v.estimated_cae_eur || 0), 0);
-                const tra010TotalKwh = Math.round(tra010TotalCAE * 2.5);
+                
+                // Use scientific calculation from tra010_data
+                const tra010TotalKwh = tra010Vehicles.reduce((sum, v) => {
+                    return sum + (v.tra010_data?.savingsKwhPerYear || 0);
+                }, 0);
+                
+                // Calculate CAE value: €0.12/kWh average electricity rate
+                const tra010TotalCAE = Math.round(tra010TotalKwh * 0.12);
                 
                 document.getElementById('tra010Eligible').textContent = tra010Eligible;
                 document.getElementById('tra010Rate').textContent = tra010Rate + '%';
                 document.getElementById('tra010Value').textContent = '€' + Math.round(tra010TotalCAE).toLocaleString('es-ES');
-                document.getElementById('tra010Kwh').textContent = tra010TotalKwh.toLocaleString('es-ES');
+                document.getElementById('tra010Kwh').textContent = Math.round(tra010TotalKwh).toLocaleString('es-ES');
                 
                 // TRA020 - Special cases (estimate 20% of fleet)
                 const tra020Eligible = Math.round(totalVehicles * 0.2);

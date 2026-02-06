@@ -14,6 +14,7 @@ import stripe
 # Add the cae_calculator directory to Python path
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from pymongo import MongoClient
+from pymongo.errors import ConnectionFailure, ServerSelectionTimeoutError
 from bson import json_util
 import json
 from datetime import datetime
@@ -26,8 +27,31 @@ app = Flask(__name__)
 app.secret_key = 'cae-calculator-secret-key-2026'  # For session management
 CORS(app, supports_credentials=True)  # Enable CORS with credentials for sessions
 
-MONGO_URI = "REDACTED_DB_URL"
+# Get MongoDB URI from environment or use default
+MONGO_URI = os.getenv('MONGO_URI', "REDACTED_DB_URL")
 DB_NAME = "cae_spain"
+
+# Initialize MongoDB client with timeout and error handling
+print("🔗 Connecting to MongoDB...")
+try:
+    _mongo_client = MongoClient(
+        MONGO_URI,
+        tlsAllowInvalidCertificates=True,
+        serverSelectionTimeoutMS=5000,  # 5 second timeout
+        connectTimeoutMS=10000,          # 10 second connection timeout
+        socketTimeoutMS=10000,           # 10 second socket timeout
+        retryWrites=True,
+        maxPoolSize=10
+    )
+    # Test connection immediately
+    _mongo_client.admin.command('ping')
+    print(f"✅ MongoDB connected successfully to {DB_NAME}")
+    MONGO_AVAILABLE = True
+except (ConnectionFailure, ServerSelectionTimeoutError) as e:
+    print(f"❌ MongoDB connection failed: {e}")
+    print(f"⚠️ Running in degraded mode - some features may not work")
+    _mongo_client = None
+    MONGO_AVAILABLE = False
 
 # ===== STRIPE CONFIGURATION =====
 # For testing, use Stripe test keys (should be in environment variables in production)
@@ -124,9 +148,10 @@ SUBSCRIPTION_PLANS = {
 }
 
 def get_db():
-    """Get database connection"""
-    client = MongoClient(MONGO_URI, tlsAllowInvalidCertificates=True)
-    return client[DB_NAME]
+    """Get database connection with error handling"""
+    if not MONGO_AVAILABLE or _mongo_client is None:
+        raise ConnectionError("MongoDB is not available")
+    return _mongo_client[DB_NAME]
 
 def serialize_doc(doc):
     """Convert MongoDB document to JSON-serializable format"""
@@ -437,12 +462,27 @@ def blog_bureau_veritas():
 
 @app.route('/api/health', methods=['GET'])
 def health_check():
-    """Health check endpoint"""
-    return jsonify({
+    """Health check endpoint - always returns 200 OK for Cloud Run"""
+    health_status = {
         'status': 'healthy',
         'timestamp': datetime.now().isoformat(),
         'database': DB_NAME
-    })
+    }
+    
+    # Test MongoDB connection (don't fail if unavailable)
+    try:
+        if MONGO_AVAILABLE and _mongo_client:
+            _mongo_client.admin.command('ping')
+            health_status['mongodb'] = 'connected'
+        else:
+            health_status['mongodb'] = 'unavailable'
+            health_status['status'] = 'degraded'
+    except Exception as e:
+        health_status['mongodb'] = f'error: {str(e)}'
+        health_status['status'] = 'degraded'
+    
+    # Always return 200 OK so Cloud Run doesn't kill the service
+    return jsonify(health_status), 200
 
 @app.route('/api/track', methods=['POST', 'OPTIONS'])
 def track_activity():

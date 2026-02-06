@@ -63,44 +63,22 @@
                 }
             });
             
-            // 📦 Restore uploaded PDF data from localStorage
-            restoreUploadedData();
+            // 🗑️ Clear uploaded files on page reload (fresh start)
+            // Keep authentication but clear file data
+            clearUploadedFilesOnReload();
         });
         
-        // Function to restore uploaded data on page load
-        function restoreUploadedData() {
+        // Function to clear uploaded files on page reload
+        function clearUploadedFilesOnReload() {
             try {
                 const SESSION_ID_TEMP = localStorage.getItem('cae_session_id');
-                if (!SESSION_ID_TEMP) return;
-                
-                const savedData = localStorage.getItem(`pdf_data_${SESSION_ID_TEMP}`);
-                if (savedData) {
-                    const parsedData = JSON.parse(savedData);
-                    if (parsedData && Array.isArray(parsedData) && parsedData.length > 0) {
-                        console.log(`📂 Restoring ${parsedData.length} uploaded file(s) from localStorage`);
-                        uploadedFilesData = parsedData;
-                        
-                        // Update UI
-                        const nextButton = document.getElementById('nextToSummary');
-                        const uploadedFiles = document.getElementById('uploadedFiles');
-                        
-                        if (nextButton) {
-                            nextButton.disabled = false;
-                            console.log('✅ Next button enabled - data restored');
-                        }
-                        
-                        if (uploadedFiles) {
-                            uploadedFiles.style.display = 'block';
-                        }
-                        
-                        // Update files list display
-                        setTimeout(() => {
-                            updateFilesList();
-                        }, 100);
-                    }
+                if (SESSION_ID_TEMP) {
+                    // Clear PDF data but keep session ID for authentication
+                    localStorage.removeItem(`pdf_data_${SESSION_ID_TEMP}`);
+                    console.log('🗑️ Cleared uploaded files on page reload');
                 }
             } catch (e) {
-                console.warn('Could not restore data from localStorage:', e);
+                console.warn('Error clearing files on reload:', e);
             }
         }
         

@@ -132,18 +132,23 @@ def serialize_doc(doc):
     """Convert MongoDB document to JSON-serializable format"""
     return json.loads(json_util.dumps(doc))
 
+def get_user_id():
+    """
+    Get authenticated user ID (Firebase UID) from request header
+    CRITICAL: Use this for ALL data operations - data is linked to USER ACCOUNT, not session!
+    """
+    # Firebase UID comes in X-Session-ID header (confusing name, but it's the user's Firebase UID)
+    user_id = request.headers.get('X-Session-ID')
+    
+    # Fallback to query parameter
+    if not user_id:
+        user_id = request.args.get('user_id')
+    
+    return user_id
+
 def get_session_id():
-    """Get or create session ID from request header (legacy support)"""
-    # Try to get session_id from X-Session-ID header (preferred)
-    session_id = request.headers.get('X-Session-ID')
-    
-    # If not in header, try query parameter (fallback)
-    if not session_id:
-        session_id = request.args.get('session_id')
-    
-    # If still no session_id, this is an error for data operations
-    # Health check and other non-data endpoints don't need session
-    return session_id
+    """DEPRECATED: Use get_user_id() instead. Kept for backward compatibility only."""
+    return get_user_id()
 
 def log_user_activity(session_id, activity_type, request_obj):
     """
@@ -812,6 +817,8 @@ def get_dashboard():
     """
     Mi Dashboard - Comprehensive fleet analysis with kilometraje discrepancy detection
     
+    CRITICAL: Data is linked to USER ACCOUNT (Firebase UID), not session!
+    
     Returns:
     - Fleet overview metrics
     - Kilometraje real vs. declarado analysis
@@ -820,19 +827,19 @@ def get_dashboard():
     - CAE calculation readiness
     """
     try:
-        session_id = get_session_id()
-        if not session_id:
-            return jsonify({'success': False, 'error': 'Session ID required'}), 400
+        user_id = get_user_id()
+        if not user_id:
+            return jsonify({'success': False, 'error': 'User ID required - please sign in'}), 401
         
         db = get_db()
         
-        # Get all vehicles for this session
-        vehicles = list(db['vehicles'].find({'session_id': session_id}))
+        # Get all vehicles for THIS USER (not session!)
+        vehicles = list(db['vehicles'].find({'user_id': user_id}))
         
         if not vehicles:
             return jsonify({
                 'success': True,
-                'message': 'No vehicles found for this session',
+                'message': 'No vehicles found for this user account',
                 'dashboard': {
                     'fleet_overview': {},
                     'kilometraje_analysis': {},
@@ -1643,10 +1650,10 @@ def get_tra_ficha(ficha_code):
 def upload_files():
     """Upload and process multiple DGT PDF files (for mobile)"""
     try:
-        # Get session ID from header
-        session_id = get_session_id()
-        if not session_id:
-            return jsonify({'success': False, 'error': 'Session ID required'}), 400
+        # Get USER ID (Firebase UID) from header - DATA LINKED TO USER ACCOUNT!
+        user_id = get_user_id()
+        if not user_id:
+            return jsonify({'success': False, 'error': 'User ID required - please sign in'}), 401
         
         if 'files' not in request.files:
             return jsonify({'success': False, 'error': 'No files provided'}), 400
@@ -1689,8 +1696,8 @@ def upload_files():
                     os.remove(filepath)
                     continue
                 
-                # Add session_id
-                vehicle_data['session_id'] = session_id
+                # Add USER ID to vehicle data (linked to user account!)
+                vehicle_data['user_id'] = user_id
                 vehicle_data['upload_date'] = datetime.now()
                 
                 # Calculate all TRA eligibilities
@@ -1698,51 +1705,51 @@ def upload_files():
                 tra010_eligibility = calculate_tra010_eligibility(vehicle_data)
                 tra020_eligibility = calculate_tra020_eligibility(vehicle_data)
                 
-                # Save vehicle
+                # Save vehicle (linked to USER, not session!)
                 db['vehicles'].replace_one(
-                    {'matricula': vehicle_data['matricula'], 'session_id': session_id},
+                    {'matricula': vehicle_data['matricula'], 'user_id': user_id},
                     vehicle_data,
                     upsert=True
                 )
                 
-                # Save TRA050 analysis
+                # Save TRA050 analysis (linked to USER!)
                 tra050_record = {
                     'matricula': vehicle_data['matricula'],
-                    'session_id': session_id,
+                    'user_id': user_id,
                     'vehicle_ref': vehicle_data,
                     'analysis_date': datetime.now(),
                     **tra050_eligibility
                 }
                 db['tra050_analysis'].replace_one(
-                    {'matricula': vehicle_data['matricula'], 'session_id': session_id},
+                    {'matricula': vehicle_data['matricula'], 'user_id': user_id},
                     tra050_record,
                     upsert=True
                 )
                 
-                # Save TRA010 analysis
+                # Save TRA010 analysis (linked to USER!)
                 tra010_record = {
                     'matricula': vehicle_data['matricula'],
-                    'session_id': session_id,
+                    'user_id': user_id,
                     'vehicle_ref': vehicle_data,
                     'analysis_date': datetime.now(),
                     **tra010_eligibility
                 }
                 db['tra010_analysis'].replace_one(
-                    {'matricula': vehicle_data['matricula'], 'session_id': session_id},
+                    {'matricula': vehicle_data['matricula'], 'user_id': user_id},
                     tra010_record,
                     upsert=True
                 )
                 
-                # Save TRA020 analysis
+                # Save TRA020 analysis (linked to USER!)
                 tra020_record = {
                     'matricula': vehicle_data['matricula'],
-                    'session_id': session_id,
+                    'user_id': user_id,
                     'vehicle_ref': vehicle_data,
                     'analysis_date': datetime.now(),
                     **tra020_eligibility
                 }
                 db['tra020_analysis'].replace_one(
-                    {'matricula': vehicle_data['matricula'], 'session_id': session_id},
+                    {'matricula': vehicle_data['matricula'], 'user_id': user_id},
                     tra020_record,
                     upsert=True
                 )

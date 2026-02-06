@@ -769,7 +769,7 @@
         }
 
         .workflow-step {
-            background: rgba(255, 255, 255, 0.95);
+            background: rgba(20, 184, 166, 0.1);
             padding: 20px 30px;
             border-radius: 10px;
             cursor: pointer;
@@ -777,20 +777,23 @@
             position: relative;
             min-width: 200px;
             text-align: center;
-            color: #1e293b;
+            color: #ffffff;
+            border: 2px solid rgba(20, 184, 166, 0.3);
         }
 
         .workflow-step:hover {
             transform: translateY(-5px);
-            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
-            background: rgba(255, 255, 255, 1);
+            box-shadow: 0 10px 30px rgba(20, 184, 166, 0.4);
+            background: rgba(20, 184, 166, 0.2);
+            border-color: rgba(20, 184, 166, 0.5);
         }
 
         .workflow-step.active {
             background: linear-gradient(135deg, #14b8a6 0%, #06b6d4 50%, #0ea5e9 100%);
             color: white;
-            box-shadow: 0 10px 30px rgba(20, 184, 166, 0.5);
+            box-shadow: 0 10px 30px rgba(20, 184, 166, 0.6);
             transform: translateY(-5px);
+            border: 2px solid rgba(255, 255, 255, 0.3);
         }
 
         .workflow-step .step-number {
@@ -799,15 +802,15 @@
             height: 40px;
             line-height: 40px;
             border-radius: 50%;
-            background: rgba(20, 184, 166, 0.15);
-            color: #0d9488;
+            background: rgba(255, 255, 255, 0.2);
+            color: #ffffff;
             font-weight: bold;
             font-size: 1.2em;
             margin-bottom: 10px;
         }
 
         .workflow-step.active .step-number {
-            background: rgba(255, 255, 255, 0.25);
+            background: rgba(255, 255, 255, 0.3);
             color: white;
         }
 

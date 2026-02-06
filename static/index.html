@@ -267,6 +267,13 @@
                     }
                 );
                 
+                // Check if response is JSON (backend available)
+                const contentType = response.headers.get('content-type');
+                if (!contentType || !contentType.includes('application/json')) {
+                    console.warn('⚠️ Subscription backend not available - free tier only');
+                    return false;
+                }
+                
                 const data = await response.json();
                 
                 if (data.success && data.is_active) {
@@ -278,7 +285,7 @@
                 return false;
                 
             } catch (error) {
-                console.error('❌ Error checking subscription:', error);
+                console.warn('⚠️ Error checking subscription - defaulting to free tier:', error.message);
                 // On error, default to locked charts (safe fallback)
                 return false;
             }

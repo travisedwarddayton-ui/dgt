@@ -1579,12 +1579,42 @@
             <h2 style="margin-bottom: 30px; color: #e2e8f0;">Paso 1: Subir Documentos ITV</h2>
             
             <div class="upload-area" id="uploadArea" onclick="document.getElementById('fileInput').click()">
-                <div class="upload-icon">PDF</div>
+                <div class="upload-icon">📄</div>
                 <div class="upload-text">Arrastra archivos PDF aquí o haz clic para seleccionar</div>
                 <div class="upload-subtext">Análisis inteligente de informes ITV • Resultados en segundos</div>
             </div>
             
             <input type="file" id="fileInput" accept=".pdf" multiple>
+            
+            <!-- Camera Capture for Supporting Evidence (Mobile) -->
+            <div class="evidence-section" style="margin-top: 30px; padding: 25px; background: rgba(51, 65, 85, 0.6); border-radius: 15px; border: 2px dashed rgba(20, 184, 166, 0.3);">
+                <h3 style="color: #14b8a6; margin-bottom: 15px; display: flex; align-items: center; gap: 10px;">
+                    📸 Evidencia Fotográfica (Opcional)
+                </h3>
+                <p style="color: #d1d5db; font-size: 14px; margin-bottom: 20px;">
+                    Captura fotos de tu matrícula, permiso de circulación u otros documentos de apoyo
+                </p>
+                
+                <div style="display: flex; gap: 15px; flex-wrap: wrap;">
+                    <!-- Camera Button (Mobile) -->
+                    <button class="btn btn-camera" onclick="openCamera()" style="flex: 1; min-width: 200px; display: flex; align-items: center; justify-content: center; gap: 10px; padding: 15px 25px; background: linear-gradient(135deg, #14b8a6 0%, #0d9488 100%); color: white; border: none; border-radius: 12px; font-size: 16px; font-weight: 600; cursor: pointer; transition: all 0.3s ease;">
+                        📷 Tomar Foto
+                    </button>
+                    
+                    <!-- Gallery Upload Button -->
+                    <button class="btn btn-gallery" onclick="document.getElementById('evidenceInput').click()" style="flex: 1; min-width: 200px; display: flex; align-items: center; justify-content: center; gap: 10px; padding: 15px 25px; background: rgba(20, 184, 166, 0.2); color: #14b8a6; border: 2px solid #14b8a6; border-radius: 12px; font-size: 16px; font-weight: 600; cursor: pointer; transition: all 0.3s ease;">
+                        🖼️ Subir desde Galería
+                    </button>
+                </div>
+                
+                <input type="file" id="evidenceInput" accept="image/*" multiple style="display: none;">
+                
+                <!-- Captured Evidence Preview -->
+                <div id="evidencePreview" style="display: none; margin-top: 20px;">
+                    <h4 style="color: #e2e8f0; margin-bottom: 15px;">Fotos Capturadas:</h4>
+                    <div id="evidenceGrid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 15px;"></div>
+                </div>
+            </div>
             
             <div class="uploaded-files" id="uploadedFiles" style="display: none;">
                 <h3 style="margin-bottom: 15px; color: #e2e8f0;">Archivos Subidos</h3>
@@ -2339,6 +2369,217 @@
                 alert('Error al procesar el PDF.\n\n' + error.message + '\n\nPor favor, verifica que sea un archivo PDF válido.');
             }
         }
+
+        // ============================================================
+        // CAMERA & EVIDENCE CAPTURE FUNCTIONS
+        // ============================================================
+        
+        let capturedEvidence = [];
+        
+        async function openCamera() {
+            try {
+                // Check if camera is supported
+                if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                    alert('❌ La cámara no está disponible en este dispositivo.\n\nPor favor, usa el botón "Subir desde Galería" en su lugar.');
+                    return;
+                }
+                
+                // For mobile devices, use the file input with camera capture
+                const input = document.createElement('input');
+                input.type = 'file';
+                input.accept = 'image/*';
+                input.capture = 'environment'; // Use rear camera on mobile
+                input.multiple = false;
+                
+                input.onchange = async (e) => {
+                    const file = e.target.files[0];
+                    if (file) {
+                        await processEvidenceImage(file);
+                    }
+                };
+                
+                input.click();
+                
+            } catch (error) {
+                console.error('Camera error:', error);
+                alert('Error al acceder a la cámara: ' + error.message);
+            }
+        }
+        
+        async function processEvidenceImage(file) {
+            try {
+                showToast('📸 Procesando imagen...', 'info');
+                
+                // Read file as base64
+                const reader = new FileReader();
+                reader.onload = async (e) => {
+                    const imageData = e.target.result;
+                    
+                    // Create preview thumbnail
+                    const evidenceItem = {
+                        id: Date.now(),
+                        filename: file.name,
+                        size: file.size,
+                        timestamp: new Date().toISOString(),
+                        imageData: imageData,
+                        session_id: SESSION_ID,
+                        user_email: currentUser?.email || 'anonymous',
+                        user_id: currentUser?.uid || null,
+                        matricula: null,
+                        document_id: null,
+                        analysis: null
+                    };
+                    
+                    // Try to extract text from image using OCR (if available)
+                    try {
+                        const analysisResult = await analyzeEvidenceImage(imageData);
+                        evidenceItem.matricula = analysisResult.matricula;
+                        evidenceItem.document_id = analysisResult.document_id;
+                        evidenceItem.analysis = analysisResult;
+                    } catch (err) {
+                        console.warn('Image analysis failed:', err);
+                    }
+                    
+                    // Add to captured evidence array
+                    capturedEvidence.push(evidenceItem);
+                    
+                    // Save to backend
+                    await saveEvidenceToBackend(evidenceItem);
+                    
+                    // Update UI
+                    updateEvidencePreview();
+                    
+                    showToast('✅ Imagen capturada correctamente', 'success');
+                };
+                
+                reader.readAsDataURL(file);
+                
+            } catch (error) {
+                console.error('Evidence processing error:', error);
+                showToast('❌ Error al procesar imagen: ' + error.message, 'error');
+            }
+        }
+        
+        async function analyzeEvidenceImage(imageData) {
+            // Basic pattern matching for matricula and document IDs
+            // In production, you would use a proper OCR service like Google Vision API
+            
+            const result = {
+                matricula: null,
+                document_id: null,
+                detected_text: [],
+                confidence: 0
+            };
+            
+            // For now, we'll extract matricula from uploaded PDF data
+            if (uploadedFilesData.length > 0) {
+                const latestPdf = uploadedFilesData[uploadedFilesData.length - 1];
+                if (latestPdf.data && latestPdf.data.vehicles && latestPdf.data.vehicles.length > 0) {
+                    result.matricula = latestPdf.data.vehicles[0].matricula;
+                }
+            }
+            
+            // Generate a pseudo document ID (in production, this would be extracted via OCR)
+            result.document_id = `DOC_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+            
+            return result;
+        }
+        
+        async function saveEvidenceToBackend(evidence) {
+            try {
+                const response = await fetch(`${API_BASE}/evidence/upload`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-Session-ID': SESSION_ID
+                    },
+                    body: JSON.stringify({
+                        session_id: evidence.session_id,
+                        user_email: evidence.user_email,
+                        user_id: evidence.user_id,
+                        filename: evidence.filename,
+                        matricula: evidence.matricula,
+                        document_id: evidence.document_id,
+                        timestamp: evidence.timestamp,
+                        image_data: evidence.imageData,
+                        analysis: evidence.analysis
+                    })
+                });
+                
+                // Check content type
+                const contentType = response.headers.get('content-type');
+                if (!contentType || !contentType.includes('application/json')) {
+                    console.warn('Backend not available for evidence storage, saving locally only');
+                    localStorage.setItem(`evidence_${SESSION_ID}`, JSON.stringify(capturedEvidence));
+                    return;
+                }
+                
+                const result = await response.json();
+                if (result.success) {
+                    console.log('✅ Evidence saved to backend:', result);
+                } else {
+                    throw new Error(result.error || 'Failed to save evidence');
+                }
+                
+            } catch (error) {
+                console.warn('⚠️ Could not save evidence to backend:', error);
+                // Save locally as fallback
+                localStorage.setItem(`evidence_${SESSION_ID}`, JSON.stringify(capturedEvidence));
+            }
+        }
+        
+        function updateEvidencePreview() {
+            const previewSection = document.getElementById('evidencePreview');
+            const gridContainer = document.getElementById('evidenceGrid');
+            
+            if (capturedEvidence.length === 0) {
+                previewSection.style.display = 'none';
+                return;
+            }
+            
+            previewSection.style.display = 'block';
+            
+            gridContainer.innerHTML = capturedEvidence.map((item, index) => `
+                <div class="evidence-card" style="position: relative; border-radius: 10px; overflow: hidden; background: rgba(51, 65, 85, 0.8); border: 2px solid #14b8a6;">
+                    <img src="${item.imageData}" alt="Evidence ${index + 1}" style="width: 100%; height: 150px; object-fit: cover;">
+                    <div style="padding: 10px;">
+                        <div style="font-size: 12px; color: #e2e8f0; margin-bottom: 5px;">
+                            ${item.matricula ? `🚗 ${item.matricula}` : '📄 Documento'}
+                        </div>
+                        <div style="font-size: 11px; color: #9ca3af;">
+                            ${new Date(item.timestamp).toLocaleString('es-ES')}
+                        </div>
+                    </div>
+                    <button onclick="removeEvidence(${item.id})" style="position: absolute; top: 5px; right: 5px; background: rgba(239, 68, 68, 0.9); color: white; border: none; border-radius: 50%; width: 25px; height: 25px; cursor: pointer; font-size: 14px; display: flex; align-items: center; justify-content: center;">
+                        ✕
+                    </button>
+                </div>
+            `).join('');
+        }
+        
+        function removeEvidence(id) {
+            capturedEvidence = capturedEvidence.filter(item => item.id !== id);
+            updateEvidencePreview();
+            localStorage.setItem(`evidence_${SESSION_ID}`, JSON.stringify(capturedEvidence));
+            showToast('🗑️ Imagen eliminada', 'info');
+        }
+        
+        // Handle gallery upload
+        document.addEventListener('DOMContentLoaded', () => {
+            const evidenceInput = document.getElementById('evidenceInput');
+            if (evidenceInput) {
+                evidenceInput.addEventListener('change', async (e) => {
+                    const files = e.target.files;
+                    for (let file of files) {
+                        await processEvidenceImage(file);
+                    }
+                });
+            }
+        });
+        
+        // ============================================================
+        // END CAMERA & EVIDENCE FUNCTIONS
+        // ============================================================
 
         function parseVehicleDataFromText(text) {
             const vehicles = [];

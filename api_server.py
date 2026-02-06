@@ -2035,6 +2035,159 @@ def save_pdf_data():
         return jsonify({'success': False, 'error': str(e)}), 500
 
 # ============================================================================
+# SUPPORTING EVIDENCE UPLOAD ENDPOINT
+# ============================================================================
+
+@app.route('/api/evidence/upload', methods=['POST', 'OPTIONS'])
+def upload_evidence():
+    """
+    📸 UPLOAD SUPPORTING EVIDENCE (PHOTOS)
+    Stores captured photos with metadata including:
+    - session_id: Current user session
+    - user_email: User's email address
+    - user_id: Firebase user ID
+    - matricula: Vehicle license plate
+    - document_id: Unique document identifier
+    - image_data: Base64 encoded image
+    - analysis: OCR/analysis results
+    """
+    # Handle CORS preflight
+    if request.method == 'OPTIONS':
+        return jsonify({'status': 'ok'}), 200
+    
+    try:
+        # Get request data
+        data = request.get_json() or {}
+        
+        # Extract evidence data
+        session_id = data.get('session_id')
+        user_email = data.get('user_email')
+        user_id = data.get('user_id')
+        filename = data.get('filename')
+        matricula = data.get('matricula')
+        document_id = data.get('document_id')
+        timestamp = data.get('timestamp')
+        image_data = data.get('image_data')
+        analysis = data.get('analysis')
+        
+        if not session_id or not image_data:
+            return jsonify({'success': False, 'error': 'Missing required fields'}), 400
+        
+        db = get_db()
+        
+        # Create evidence record
+        evidence_record = {
+            'upload_timestamp': datetime.now(),
+            'session_id': session_id,
+            'user_id': user_id,
+            'user_email': user_email,
+            'filename': filename,
+            'matricula': matricula,
+            'document_id': document_id,
+            'timestamp': timestamp,
+            'image_data': image_data,  # Base64 encoded image
+            'analysis': analysis,
+            'file_size': len(image_data) if image_data else 0
+        }
+        
+        # Save to supporting_evidence collection
+        result = db['supporting_evidence'].insert_one(evidence_record)
+        
+        # Track this activity
+        if user_id:
+            log_user_activity(user_id, 'evidence_uploaded', request)
+        
+        return jsonify({
+            'success': True,
+            'evidence_id': str(result.inserted_id),
+            'session_id': session_id,
+            'matricula': matricula,
+            'document_id': document_id
+        })
+        
+    except Exception as e:
+        print(f"⚠️ Upload evidence error: {e}")
+        import traceback
+        traceback.print_exc()
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+@app.route('/api/evidence/list', methods=['GET', 'OPTIONS'])
+def list_evidence():
+    """
+    📋 LIST SUPPORTING EVIDENCE
+    Retrieves all evidence for a specific session or user
+    """
+    # Handle CORS preflight
+    if request.method == 'OPTIONS':
+        return jsonify({'status': 'ok'}), 200
+    
+    try:
+        # Get query parameters
+        session_id = request.args.get('session_id')
+        user_id = request.args.get('user_id')
+        matricula = request.args.get('matricula')
+        
+        if not session_id and not user_id:
+            return jsonify({'success': False, 'error': 'session_id or user_id required'}), 400
+        
+        db = get_db()
+        
+        # Build query
+        query = {}
+        if session_id:
+            query['session_id'] = session_id
+        if user_id:
+            query['user_id'] = user_id
+        if matricula:
+            query['matricula'] = matricula
+        
+        # Retrieve evidence (exclude large image_data in list view)
+        evidence_list = list(db['supporting_evidence'].find(
+            query,
+            {'image_data': 0}  # Exclude base64 image data for performance
+        ).sort('upload_timestamp', -1))
+        
+        return jsonify({
+            'success': True,
+            'count': len(evidence_list),
+            'evidence': json.loads(json_util.dumps(evidence_list))
+        })
+        
+    except Exception as e:
+        print(f"⚠️ List evidence error: {e}")
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+@app.route('/api/evidence/<evidence_id>', methods=['GET', 'OPTIONS'])
+def get_evidence(evidence_id):
+    """
+    🖼️ GET SINGLE EVIDENCE WITH IMAGE DATA
+    Retrieves a specific evidence record including full image data
+    """
+    # Handle CORS preflight
+    if request.method == 'OPTIONS':
+        return jsonify({'status': 'ok'}), 200
+    
+    try:
+        from bson.objectid import ObjectId
+        
+        db = get_db()
+        
+        # Retrieve evidence including image_data
+        evidence = db['supporting_evidence'].find_one({'_id': ObjectId(evidence_id)})
+        
+        if not evidence:
+            return jsonify({'success': False, 'error': 'Evidence not found'}), 404
+        
+        return jsonify({
+            'success': True,
+            'evidence': json.loads(json_util.dumps(evidence))
+        })
+        
+    except Exception as e:
+        print(f"⚠️ Get evidence error: {e}")
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+# ============================================================================
 # STRIPE SUBSCRIPTION ENDPOINTS
 # ============================================================================
 

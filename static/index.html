@@ -1899,7 +1899,12 @@
             }
 
             // No savings if same class or downgrade
-            if (oldClass <= newClass) {
+            // Compare by efficiency order (A is best, G is worst)
+            const oldIndex = validClasses.indexOf(oldClass);
+            const newIndex = validClasses.indexOf(newClass);
+            
+            if (oldIndex <= newIndex) {
+                // No improvement (same or worse efficiency)
                 return 0;
             }
 
@@ -2320,7 +2325,11 @@
                 // TRA010: Assign default tire configuration and estimate old tire class
                 const numTires = TRA010_DEFAULT_TIRES[tipoNormalized] || 4;
                 const oldTireClass = estimateOldTireClass(v); // Estimate based on vehicle age/type
-                const newTireClass = 'C'; // Assume upgrade to class C (common improvement target)
+                
+                // Smart new tire class selection:
+                // - If vehicle already has C or better, upgrade to B (premium tires)
+                // - Otherwise, upgrade to C (standard improvement target)
+                const newTireClass = (['A', 'B', 'C'].includes(oldTireClass)) ? 'B' : 'C';
                 
                 // Calculate TRA010 eligibility and savings
                 const tra010Data = calculateTRA010Eligibility(v, tipoNormalized, numTires, oldTireClass, newTireClass);

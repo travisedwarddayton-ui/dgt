@@ -692,6 +692,16 @@
             50% { transform: scale(1.1); opacity: 0.8; }
         }
 
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateX(-50%) translateY(-20px); }
+            to { opacity: 1; transform: translateX(-50%) translateY(0); }
+        }
+
+        @keyframes fadeOut {
+            from { opacity: 1; transform: translateX(-50%) translateY(0); }
+            to { opacity: 0; transform: translateX(-50%) translateY(-20px); }
+        }
+
         .header h1 {
             background: linear-gradient(135deg, #10b981 0%, #3b82f6 50%, #8b5cf6 100%);
             -webkit-background-clip: text;
@@ -1907,8 +1917,34 @@
         });
 
         fileInput.addEventListener('change', (e) => {
+            if (e.target.files.length > 0) {
+                // Show immediate upload indication
+                showUploadStartIndicator();
+            }
             handleFiles(e.target.files);
         });
+
+        function showUploadStartIndicator() {
+            // Create and show upload starting indicator immediately
+            const uploadIndicator = document.createElement('div');
+            uploadIndicator.id = 'uploadStartIndicator';
+            uploadIndicator.innerHTML = '📤 Cargando archivo(s)...';
+            uploadIndicator.style.cssText = 'position: fixed; top: 20px; left: 50%; transform: translateX(-50%); background: linear-gradient(135deg, #3b82f6, #2563eb); color: white; padding: 15px 30px; border-radius: 10px; z-index: 10000; box-shadow: 0 10px 30px rgba(0,0,0,0.3); font-weight: 600; animation: fadeIn 0.3s ease;';
+            document.body.appendChild(uploadIndicator);
+            
+            // Remove after 2 seconds (processing message will take over)
+            setTimeout(() => {
+                const indicator = document.getElementById('uploadStartIndicator');
+                if (indicator) {
+                    indicator.style.animation = 'fadeOut 0.3s ease';
+                    setTimeout(() => {
+                        if (indicator.parentNode) {
+                            indicator.parentNode.removeChild(indicator);
+                        }
+                    }, 300);
+                }
+            }, 2000);
+        }
 
         function handleFiles(files) {
             for (let file of files) {
@@ -1932,11 +1968,11 @@
                     filetype: file.type
                 });
                 
-                // Show processing message
+                // Show processing message with filename
                 const processingMsg = document.createElement('div');
                 processingMsg.className = 'processing-message';
-                processingMsg.innerHTML = '🔄 Procesando PDF... Esto puede tardar unos segundos.';
-                processingMsg.style.cssText = 'position: fixed; top: 20px; left: 50%; transform: translateX(-50%); background: linear-gradient(135deg, #10b981, #059669); color: white; padding: 15px 30px; border-radius: 10px; z-index: 10000; box-shadow: 0 10px 30px rgba(0,0,0,0.3);';
+                processingMsg.innerHTML = `🔄 Procesando <strong>${file.name}</strong>...<br/><small>Esto puede tardar unos segundos.</small>`;
+                processingMsg.style.cssText = 'position: fixed; top: 20px; left: 50%; transform: translateX(-50%); background: linear-gradient(135deg, #10b981, #059669); color: white; padding: 15px 30px; border-radius: 10px; z-index: 10000; box-shadow: 0 10px 30px rgba(0,0,0,0.3); text-align: center; min-width: 300px;';
                 document.body.appendChild(processingMsg);
 
                 // Read PDF file

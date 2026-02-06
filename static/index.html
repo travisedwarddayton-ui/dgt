@@ -218,14 +218,6 @@
                 if (userName) userName.textContent = user.displayName;
                 if (userEmail) userEmail.textContent = user.email;
                 
-                // Enable dashboard button for authenticated users
-                const dashboardBtn = document.getElementById('dashboardBtn');
-                if (dashboardBtn) {
-                    dashboardBtn.disabled = false;
-                    dashboardBtn.style.opacity = '1';
-                    dashboardBtn.style.cursor = 'pointer';
-                }
-                
                 // Check subscription and update chart locks
                 await updateChartLockState();
                 
@@ -254,14 +246,6 @@
                 
                 if (signInBtn) signInBtn.style.display = 'flex';
                 if (userProfile) userProfile.style.display = 'none';
-                
-                // Disable dashboard button for anonymous users
-                const dashboardBtn = document.getElementById('dashboardBtn');
-                if (dashboardBtn) {
-                    dashboardBtn.disabled = true;
-                    dashboardBtn.style.opacity = '0.5';
-                    dashboardBtn.style.cursor = 'not-allowed';
-                }
                 
                 // Charts stay locked for anonymous users (free tier)
                 // No need to call lockAnalyticsCharts() - they're locked by default
@@ -1374,26 +1358,6 @@
             background: #d1d5db;
         }
 
-        .btn-dashboard {
-            background: linear-gradient(135deg, #8b5cf6 0%, #6366f1 100%);
-            color: white;
-            position: relative;
-            overflow: hidden;
-            transition: all 0.3s ease;
-        }
-
-        .btn-dashboard:not(:disabled):hover {
-            transform: translateY(-3px);
-            box-shadow: 0 10px 25px rgba(139, 92, 246, 0.4);
-            background: linear-gradient(135deg, #7c3aed 0%, #5b21b6 100%);
-        }
-
-        .btn-dashboard:disabled {
-            opacity: 0.5;
-            cursor: not-allowed;
-            background: #9ca3af;
-        }
-
         .btn:disabled {
             opacity: 0.5;
             cursor: not-allowed;
@@ -1851,9 +1815,6 @@
 
             <div class="nav-buttons">
                 <button class="btn btn-secondary" onclick="goToStep(2)">← Anterior</button>
-                <button class="btn btn-dashboard" id="dashboardBtn" onclick="goToDashboard()" disabled style="opacity: 0.5; cursor: not-allowed;">
-                    📊 Mi Dashboard
-                </button>
                 <button class="btn btn-primary" onclick="goToStep(1)">Nuevo Análisis →</button>
             </div>
         </div>
@@ -1902,24 +1863,6 @@
         }
 
         // Navigate to User Dashboard
-        function goToDashboard() {
-            // Check if user is authenticated
-            if (!currentUser) {
-                showToast('⚠️ Debes iniciar sesión para acceder al Dashboard', 'error');
-                return;
-            }
-            
-            // Track dashboard access
-            trackUserActivity('dashboard_access', {
-                user_id: currentUser.uid,
-                email: currentUser.email
-            });
-            
-            console.log('📊 Navigating to Dashboard for user:', currentUser.email);
-            
-            // Navigate to dashboard page
-            window.location.href = '/dashboard.html';
-        }
 
         // File Upload Handling
         const uploadArea = document.getElementById('uploadArea');

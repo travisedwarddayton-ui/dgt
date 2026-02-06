@@ -621,7 +621,7 @@
 
         body {
             font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-            background: linear-gradient(135deg, #0a0e27 0%, #1a1f3a 50%, #2d1b69 100%);
+            background: linear-gradient(135deg, #1a1f3a 0%, #0f172a 50%, #1e293b 100%);
             min-height: 100vh;
             padding: 20px;
             position: relative;
@@ -807,12 +807,12 @@
         /* Content Sections */
         .content-section {
             display: none;
-            background: rgba(255, 255, 255, 0.95);
-            backdrop-filter: blur(10px);
+            background: rgba(30, 41, 59, 0.7);
+            backdrop-filter: blur(20px);
             padding: 40px;
             border-radius: 15px;
-            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
-            animation: fadeIn 0.5s;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+            border: 1px solid rgba(148, 163, 184, 0.1);
         }
 
         .content-section.active {
@@ -852,12 +852,12 @@
 
         .upload-text {
             font-size: 1.3em;
-            color: #333;
+            color: #e2e8f0;
             margin-bottom: 10px;
         }
 
         .upload-subtext {
-            color: #666;
+            color: #94a3b8;
             font-size: 0.95em;
         }
 
@@ -874,9 +874,10 @@
             align-items: center;
             justify-content: space-between;
             padding: 15px;
-            background: #f8f9fa;
+            background: rgba(51, 65, 85, 0.6);
             border-radius: 10px;
             margin-bottom: 10px;
+            border: 1px solid rgba(148, 163, 184, 0.1);
         }
 
         .file-info {
@@ -891,11 +892,11 @@
 
         .file-name {
             font-weight: 600;
-            color: #333;
+            color: #e2e8f0;
         }
 
         .file-size {
-            color: #666;
+            color: #94a3b8;
             font-size: 0.9em;
         }
 
@@ -922,25 +923,23 @@
         }
 
         .tra-card {
-            background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%);
+            background: rgba(30, 41, 59, 0.6);
             padding: 25px;
             border-radius: 15px;
             border-left: 5px solid #3b82f6;
-            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(148, 163, 184, 0.1);
         }
 
         .tra-card.tra050 {
-            background: linear-gradient(135deg, #f0fdf4 0%, #dcfce7 100%);
             border-left-color: #10b981;
         }
 
         .tra-card.tra010 {
-            background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%);
             border-left-color: #3b82f6;
         }
 
         .tra-card.tra020 {
-            background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%);
             border-left-color: #f59e0b;
         }
 
@@ -958,11 +957,11 @@
         .tra-title {
             font-size: 1.3em;
             font-weight: 700;
-            color: #1f2937;
+            color: #e2e8f0;
         }
 
         .tra-subtitle {
-            color: #6b7280;
+            color: #94a3b8;
             font-size: 0.9em;
         }
 
@@ -980,7 +979,7 @@
         .tra-stat-value {
             font-size: 2em;
             font-weight: 700;
-            color: #1f2937;
+            color: #e2e8f0;
         }
 
         .tra-stat-label {
@@ -1016,7 +1015,7 @@
 
         .tra-detail-value {
             font-weight: 600;
-            color: #1f2937;
+            color: #e2e8f0;
         }
 
         /* WhatsApp Button */
@@ -1144,10 +1143,11 @@
         }
 
         .chart-card {
-            background: white;
+            background: rgba(30, 41, 59, 0.6);
             padding: 25px;
             border-radius: 12px;
-            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(148, 163, 184, 0.1);
             position: relative;
         }
 
@@ -1176,8 +1176,8 @@
             left: 0;
             right: 0;
             bottom: 0;
-            background: rgba(255, 255, 255, 0.95);
-            backdrop-filter: blur(5px);
+            background: rgba(30, 41, 59, 0.95);
+            backdrop-filter: blur(10px);
             z-index: 10;
             border-radius: 12px;
             justify-content: center;
@@ -1190,7 +1190,7 @@
         }
 
         .chart-card .premium-overlay:hover {
-            background: rgba(255, 255, 255, 0.98);
+            background: rgba(30, 41, 59, 0.98);
         }
 
         .premium-overlay .lock-icon {
@@ -1202,7 +1202,7 @@
         .premium-overlay .premium-title {
             font-size: 20px;
             font-weight: 700;
-            color: #1f2937;
+            color: #e2e8f0;
             margin-bottom: 10px;
         }
 
@@ -1257,7 +1257,7 @@
         .chart-title {
             font-size: 1.2em;
             font-weight: 600;
-            color: #1f2937;
+            color: #e2e8f0;
             margin-bottom: 20px;
         }
 
@@ -1322,12 +1322,13 @@
         }
 
         .btn-secondary {
-            background: #e5e7eb;
-            color: #374151;
+            background: rgba(51, 65, 85, 0.8);
+            color: #e2e8f0;
+            border: 1px solid rgba(148, 163, 184, 0.2);
         }
 
         .btn-secondary:hover {
-            background: #d1d5db;
+            background: rgba(71, 85, 105, 0.9);
         }
 
         .btn:disabled {
@@ -1431,7 +1432,7 @@
             gap: 10px;
             padding: 12px 24px;
             background: white;
-            color: #1f2937;
+            color: #e2e8f0;
             border: 1px solid #e5e7eb;
             border-radius: 10px;
             font-size: 14px;
@@ -1517,7 +1518,7 @@
 
         <!-- Step 1: Upload Documents -->
         <div class="content-section active" id="step1">
-            <h2 style="margin-bottom: 30px; color: #1f2937;">Paso 1: Subir Documentos ITV</h2>
+            <h2 style="margin-bottom: 30px; color: #e2e8f0;">Paso 1: Subir Documentos ITV</h2>
             
             <div class="upload-area" id="uploadArea" onclick="document.getElementById('fileInput').click()">
                 <div class="upload-icon">PDF</div>
@@ -1528,7 +1529,7 @@
             <input type="file" id="fileInput" accept=".pdf" multiple>
             
             <div class="uploaded-files" id="uploadedFiles" style="display: none;">
-                <h3 style="margin-bottom: 15px; color: #1f2937;">Archivos Subidos</h3>
+                <h3 style="margin-bottom: 15px; color: #e2e8f0;">Archivos Subidos</h3>
                 <div id="filesList"></div>
             </div>
 
@@ -1555,7 +1556,7 @@
                 <div id="userProfile" style="display: none; align-items: center; gap: 12px;">
                     <img id="userPhoto" src="" alt="User" style="width: 40px; height: 40px; border-radius: 50%; border: 2px solid #10b981;">
                     <div style="text-align: left;">
-                        <div id="userName" style="font-weight: 600; color: #1f2937; font-size: 14px;"></div>
+                        <div id="userName" style="font-weight: 600; color: #e2e8f0; font-size: 14px;"></div>
                         <div id="userEmail" style="font-size: 12px; color: #6b7280;"></div>
                     </div>
                     <button onclick="signOut()" class="btn-sign-out" title="Cerrar sesión">
@@ -1567,7 +1568,7 @@
 
         <!-- Step 2: Summary & WhatsApp -->
         <div class="content-section" id="step2">
-            <h2 style="margin-bottom: 30px; color: #1f2937;">Paso 2: Resumen de Elegibilidad TRA</h2>
+            <h2 style="margin-bottom: 30px; color: #e2e8f0;">Paso 2: Resumen de Elegibilidad TRA</h2>
             
             <div class="loading" id="summaryLoading">
                 <div class="spinner"></div>
@@ -1692,7 +1693,7 @@
 
         <!-- Step 3: Analytics Dashboard -->
         <div class="content-section" id="step3">
-            <h2 style="margin-bottom: 30px; color: #1f2937;">Paso 3: Panel de Analytics Completo</h2>
+            <h2 style="margin-bottom: 30px; color: #e2e8f0;">Paso 3: Panel de Analytics Completo</h2>
             
             <!-- KPI Cards -->
             <div class="kpi-grid">
@@ -2478,13 +2479,13 @@
         }
         
         .subscription-modal-content {
-            background: white;
+            background: rgba(30, 41, 59, 0.95);
             margin: 3% auto;
             padding: 40px;
             border-radius: 20px;
             max-width: 900px;
-            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
-            animation: slideIn 0.3s ease-out;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+            border: 1px solid rgba(148, 163, 184, 0.2);
         }
         
         @keyframes slideIn {
@@ -2508,7 +2509,7 @@
         }
         
         .close-modal:hover {
-            color: #1f2937;
+            color: #e2e8f0;
         }
         
         .pricing-plans {
@@ -2519,8 +2520,8 @@
         }
         
         .pricing-card {
-            background: linear-gradient(135deg, #f9fafb 0%, #f3f4f6 100%);
-            border: 2px solid #e5e7eb;
+            background: rgba(51, 65, 85, 0.6);
+            border: 2px solid rgba(148, 163, 184, 0.2);
             border-radius: 16px;
             padding: 30px;
             position: relative;
@@ -2529,17 +2530,18 @@
         
         .pricing-card:hover {
             transform: translateY(-5px);
-            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+            border-color: rgba(148, 163, 184, 0.3);
         }
         
         .pricing-card.professional {
-            background: linear-gradient(135deg, #dbeafe 0%, #bfdbfe 100%);
+            background: rgba(59, 130, 246, 0.15);
             border: 3px solid #3b82f6;
             transform: scale(1.05);
         }
         
         .pricing-card.enterprise {
-            background: linear-gradient(135deg, #f3e8ff 0%, #e9d5ff 100%);
+            background: rgba(168, 85, 247, 0.15);
             border-color: #a855f7;
         }
         
@@ -2558,7 +2560,7 @@
         .pricing-card h3 {
             font-size: 24px;
             margin-bottom: 10px;
-            color: #1f2937;
+            color: #e2e8f0;
         }
         
         .plan-price {

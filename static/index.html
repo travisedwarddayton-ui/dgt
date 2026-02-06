@@ -598,6 +598,16 @@
                 page: 'calculator_main',
                 performance: window.performance.timing
             });
+            
+            // Verify subscription modal exists
+            setTimeout(() => {
+                const modal = document.getElementById('subscriptionModal');
+                if (modal) {
+                    console.log('✅ Subscription modal found on page load');
+                } else {
+                    console.error('❌ CRITICAL: Subscription modal NOT found on page!');
+                }
+            }, 1000);
         });
         
         // Track page visibility changes
@@ -3289,8 +3299,22 @@
         // ============================================================
         
         function showSubscriptionPrompt() {
+            console.log('🔔 showSubscriptionPrompt called');
+            
+            // Find the modal element
+            const modal = document.getElementById('subscriptionModal');
+            console.log('📦 Modal element:', modal);
+            
+            if (!modal) {
+                console.error('❌ ERROR: subscriptionModal element not found!');
+                alert('Error: Subscription modal not found. Please refresh the page.');
+                return;
+            }
+            
             // Show subscription modal directly - login required when selecting plan
-            document.getElementById('subscriptionModal').style.display = 'block';
+            modal.style.display = 'block';
+            console.log('✅ Modal display set to block');
+            console.log('📊 Modal computed style:', window.getComputedStyle(modal).display);
             
             // Track activity (with or without user)
             if (currentUser) {

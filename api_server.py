@@ -828,13 +828,22 @@ def get_dashboard():
     """
     try:
         user_id = get_user_id()
+        print(f"🔍 Dashboard request - User ID: {user_id}")
+        
         if not user_id:
             return jsonify({'success': False, 'error': 'User ID required - please sign in'}), 401
         
         db = get_db()
         
+        # DEBUG: Check what's actually in the database
+        all_vehicles = list(db['vehicles'].find({}, {'user_id': 1, 'session_id': 1, 'matricula': 1}))
+        print(f"📊 Total vehicles in DB: {len(all_vehicles)}")
+        if all_vehicles:
+            print(f"   Sample vehicle fields: {all_vehicles[0]}")
+        
         # Get all vehicles for THIS USER (not session!)
         vehicles = list(db['vehicles'].find({'user_id': user_id}))
+        print(f"✅ Found {len(vehicles)} vehicles for user_id: {user_id}")
         
         if not vehicles:
             return jsonify({
@@ -1950,10 +1959,6 @@ def save_pdf_data():
         return jsonify({'status': 'ok'}), 200
     
     try:
-        session_id = get_session_id()
-        if not session_id:
-            session_id = request.json.get('session_id', 'anonymous')
-        
         # Get request data
         data = request.get_json() or {}
         
@@ -1962,6 +1967,10 @@ def save_pdf_data():
         email = data.get('email')
         display_name = data.get('display_name')
         is_authenticated = data.get('is_authenticated', False)
+        
+        # Require authentication for data storage
+        if not user_id or not is_authenticated:
+            return jsonify({'success': False, 'error': 'User authentication required'}), 401
         
         # Extract PDF data
         vehicles = data.get('vehicles', [])
@@ -1977,13 +1986,12 @@ def save_pdf_data():
         saved_count = 0
         for vehicle in vehicles:
             vehicle_record = {
-                'session_id': session_id,
                 'upload_timestamp': datetime.now(),
                 'filename': filename,
                 'filesize': filesize,
                 
-                # ===== AUTHENTICATED USER DATA =====
-                'user_id': user_id,
+                # ===== AUTHENTICATED USER DATA (PRIMARY KEY!) =====
+                'user_id': user_id,  # Firebase UID - this is the primary identifier!
                 'email': email,
                 'display_name': display_name,
                 'is_authenticated': is_authenticated,
@@ -1992,30 +2000,32 @@ def save_pdf_data():
                 'matricula': vehicle.get('matricula'),
                 'marca': vehicle.get('marca'),
                 'modelo': vehicle.get('modelo'),
+                'tipo_vehiculo': vehicle.get('tipo_vehiculo', 'Turismo'),
+                'kilometros_anuales': vehicle.get('kilometros_anuales', 0),
+                'ultima_lectura_km': vehicle.get('ultima_lectura_km', 0),
+                'fecha_matriculacion': vehicle.get('fecha_matriculacion'),
                 'raw_data': vehicle  # Store complete parsed data
             }
             
-            # Store in user_uploads collection
-            db['user_uploads'].insert_one(vehicle_record)
+            # Save to user_uploads collection (for tracking/history)
+            db['user_uploads'].insert_one(vehicle_record.copy())
+            
+            # CRITICAL: Also save to vehicles collection for dashboard queries!
+            db['vehicles'].replace_one(
+                {'matricula': vehicle.get('matricula'), 'user_id': user_id},
+                vehicle_record,
+                upsert=True
+            )
             saved_count += 1
         
         # Track this activity
-        trackUserActivity_data = {
-            'activity_type': 'pdf_data_saved',
-            'vehicle_count': saved_count,
-            'filename': filename,
-            'user_id': user_id,
-            'email': email,
-            'is_authenticated': is_authenticated
-        }
-        
-        log_user_activity(session_id, 'pdf_data_saved', request)
+        log_user_activity(user_id, 'pdf_data_saved', request)
         
         return jsonify({
             'success': True,
             'saved_count': saved_count,
-            'session_id': session_id,
-            'user_email': email if is_authenticated else None
+            'user_id': user_id,
+            'user_email': email
         })
         
     except Exception as e:

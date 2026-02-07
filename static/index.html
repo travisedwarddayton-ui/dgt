@@ -2320,6 +2320,10 @@
                     fullText += pageText + '\n';
                 }
 
+                // Extract company name (Filiación) from PDF text
+                const companyName = extractCompanyName(fullText);
+                console.log(`🏢 Extracted company name: ${companyName}`);
+                
                 // Parse vehicle data from text
                 const vehicles = parseVehicleDataFromText(fullText);
                 
@@ -2331,14 +2335,15 @@
                     return;
                 }
 
-                // Store parsed data
+                // Store parsed data with company name
                 uploadedFilesData.push({
                     name: file.name,
                     size: (file.size / 1024).toFixed(2) + ' KB',
                     data: {
                         success: true,
                         vehicles: vehicles,
-                        count: vehicles.length
+                        count: vehicles.length,
+                        companyName: companyName  // ← Store company name
                     }
                 });
                 
@@ -2352,7 +2357,7 @@
                 // 💾 Save to backend database with user association AND Cloud Storage
                 try {
                     const result = await savePdfDataToBackend({
-                        company_name: 'AyudasElectricas',  // ← NEW: Company name
+                        company_name: companyName || 'AyudasElectricas',  // ← Company name from PDF
                         session_id: SESSION_ID,
                         user_id: currentUser?.uid,
                         email: currentUser?.email,
@@ -2539,6 +2544,15 @@
         
         async function saveEvidenceToBackend(evidence) {
             try {
+                // Get company name from latest uploaded PDF
+                let companyName = 'AyudasElectricas';  // Default
+                if (uploadedFilesData.length > 0) {
+                    const latestPdf = uploadedFilesData[uploadedFilesData.length - 1];
+                    if (latestPdf.data && latestPdf.data.companyName) {
+                        companyName = latestPdf.data.companyName;
+                    }
+                }
+                
                 const response = await fetch(`${API_BASE}/evidence/upload`, {
                     method: 'POST',
                     headers: {
@@ -2550,7 +2564,7 @@
                         user_email: evidence.user_email,
                         user_id: evidence.user_id,
                         filename: evidence.filename,
-                        company_name: 'AyudasElectricas',  // ← NEW: Company name
+                        company_name: companyName,  // ← Company name from PDF
                         file_type: evidence.type,
                         matricula: evidence.matricula,
                         filiacion: 'TRA050',  // ← Document type (TRA010, TRA020, TRA050)
@@ -2674,6 +2688,47 @@
         // END CAMERA & EVIDENCE FUNCTIONS
         // ============================================================
 
+        // Extract company name (Filiación) from PDF text
+        function extractCompanyName(text) {
+            // Look for "Filiación:" or "DATOS DEL TITULAR" section
+            const lines = text.split('\n');
+            
+            for (let i = 0; i < lines.length; i++) {
+                const line = lines[i].trim();
+                
+                // Pattern 1: "Filiación: COMPANY NAME"
+                if (line.includes('Filiación:')) {
+                    const companyName = line.split('Filiación:')[1]?.trim();
+                    if (companyName && companyName.length > 3) {
+                        return companyName.split('Cotitulares')[0].trim();  // Remove "Cotitulares" if present
+                    }
+                }
+                
+                // Pattern 2: Line after "DATOS DEL TITULAR"
+                if (line.includes('DATOS DEL TITULAR')) {
+                    // Company name is typically on the next line
+                    if (i + 1 < lines.length) {
+                        const nextLine = lines[i + 1].trim();
+                        if (nextLine && nextLine.length > 3 && !nextLine.includes('Cotitulares')) {
+                            return nextLine;
+                        }
+                    }
+                }
+                
+                // Pattern 3: Look for "Nombre:" or "Razón Social:"
+                if (line.includes('Nombre:') || line.includes('Razón Social:')) {
+                    const companyName = line.split(/Nombre:|Razón Social:/)[1]?.trim();
+                    if (companyName && companyName.length > 3) {
+                        return companyName;
+                    }
+                }
+            }
+            
+            // Default fallback
+            console.warn('⚠️ Could not extract company name from PDF, using default');
+            return 'AyudasElectricas';
+        }
+        
         function parseVehicleDataFromText(text) {
             const vehicles = [];
             

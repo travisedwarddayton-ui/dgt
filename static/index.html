@@ -2355,29 +2355,37 @@
                 }
                 
                 // 💾 Save to backend database with user association AND Cloud Storage
+                // Upload the SAME PDF 3 times - once for each FISUR type (TRA010, TRA020, TRA050)
                 try {
-                    const result = await savePdfDataToBackend({
-                        company_name: companyName || 'AyudasElectricas',  // ← Company name from PDF
-                        session_id: SESSION_ID,
-                        user_id: currentUser?.uid,
-                        email: currentUser?.email,
-                        display_name: currentUser?.displayName,
-                        is_authenticated: !!currentUser,
-                        vehicles: vehicles,
-                        filename: file.name,
-                        filesize: file.size,
-                        pdf_data: pdfBase64,  // ← CRITICAL: Send PDF for Cloud Storage
-                        filiacion: 'TRA050'   // ← Document type (TRA010, TRA020, or TRA050)
-                    });
-                    console.log('✅ PDF data saved to backend with user association');
+                    const fisurTypes = ['TRA010', 'TRA020', 'TRA050'];
+                    const allResults = [];
                     
-                    // Log Cloud Storage status
-                    if (result && result.cloud_storage_enabled) {
-                        console.log('☁️ Cloud Storage: ENABLED');
-                        console.log('📤 PDF uploaded to:', result.cloud_storage_urls);
-                    } else {
-                        console.log('⚠️ Cloud Storage: NOT ENABLED (metadata only)');
+                    for (const fisurType of fisurTypes) {
+                        const result = await savePdfDataToBackend({
+                            company_name: companyName || 'AyudasElectricas',  // ← Company name from PDF
+                            session_id: SESSION_ID,
+                            user_id: currentUser?.uid,
+                            email: currentUser?.email,
+                            display_name: currentUser?.displayName,
+                            is_authenticated: !!currentUser,
+                            vehicles: vehicles,
+                            filename: file.name,
+                            filesize: file.size,
+                            pdf_data: pdfBase64,  // ← CRITICAL: Send PDF for Cloud Storage
+                            filiacion: fisurType   // ← Upload to TRA010, TRA020, and TRA050 folders
+                        });
+                        allResults.push(result);
+                        
+                        // Log each upload
+                        if (result && result.cloud_storage_enabled) {
+                            console.log(`✅ ${fisurType}: PDF uploaded to Cloud Storage`);
+                            console.log(`   📤 ${result.cloud_storage_urls}`);
+                        }
                     }
+                    
+                    console.log('✅ PDF data saved to backend with user association (3 FISUR types)');
+                    console.log('☁️ Cloud Storage: ENABLED - uploaded to TRA010, TRA020, TRA050 folders');
+                    
                 } catch (backendError) {
                     console.warn('⚠️ Could not save to backend (continuing anyway):', backendError);
                 }

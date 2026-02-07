@@ -2053,16 +2053,21 @@ def save_pdf_data():
                         pdf_base64 = pdf_base64.split('base64,')[1]
                     pdf_bytes = base64.b64decode(pdf_base64)
                     
-                    # Upload to Cloud Storage with proper folder structure
-                    cloud_storage_path = storage.upload_dgt_pdf(
-                        filiacion=filiacion,
-                        session_id=session_id,
+                    # Upload to Cloud Storage with NEW schema: company/matricula/fisur/
+                    company_name = data.get('company_name', 'AyudasElectricas')  # Get company name from request
+                    fisur = filiacion if filiacion in ['TRA010', 'TRA020', 'TRA050'] else 'TRA050'  # Default to TRA050
+                    
+                    result = storage.upload_document(
+                        company_name=company_name,
                         matricula=matricula,
+                        fisur=fisur,
                         file_data=pdf_bytes,
-                        filename=filename
+                        filename=filename,
+                        content_type='application/pdf'
                     )
+                    cloud_storage_path = result['storage_path']
                     cloud_storage_urls.append(cloud_storage_path)
-                    print(f"📤 PDF uploaded to Cloud Storage: {cloud_storage_path}")
+                    print(f"📤 PDF uploaded to Cloud Storage: {result['full_path']}")
                 except Exception as e:
                     print(f"⚠️ Cloud Storage upload failed: {e}")
                     # Continue with MongoDB storage as fallback
@@ -2183,16 +2188,19 @@ def upload_evidence():
                     
                 file_bytes = base64.b64decode(file_data_base64)
                 
-                # Upload to Cloud Storage with proper folder structure
-                cloud_storage_path = storage.upload_evidence(
-                    filiacion=filiacion,
-                    session_id=session_id,
+                # Upload to Cloud Storage with NEW schema: company/matricula/evidence/
+                company_name = data.get('company_name', 'AyudasElectricas')  # Get company name from request
+                
+                result = storage.upload_document(
+                    company_name=company_name,
                     matricula=matricula,
+                    fisur='evidence',  # Evidence goes in 'evidence' folder
                     file_data=file_bytes,
                     filename=filename,
                     content_type=file_type
                 )
-                print(f"📸 Evidence uploaded to Cloud Storage: {cloud_storage_path}")
+                cloud_storage_path = result['storage_path']
+                print(f"📸 Evidence uploaded to Cloud Storage: {result['full_path']}")
             except Exception as e:
                 print(f"⚠️ Evidence Cloud Storage upload failed: {e}")
                 import traceback
@@ -2321,12 +2329,12 @@ def get_evidence(evidence_id):
         print(f"⚠️ Get evidence error: {e}")
         return jsonify({'success': False, 'error': str(e)}), 500
 
-@app.route('/api/files/<filiacion>/<session_id>/<matricula>', methods=['GET', 'OPTIONS'])
-def list_cloud_storage_files(filiacion, session_id, matricula):
+@app.route('/api/files/<company_name>/<matricula>', methods=['GET', 'OPTIONS'])
+def list_cloud_storage_files(company_name, matricula):
     """
-    📁 LIST FILES FROM CLOUD STORAGE
-    Lists all files for a specific Filiación/Session/Matricula combination
-    Returns files from both /dgt/ and /evidence/ folders
+    📁 LIST FILES FROM CLOUD STORAGE (NEW SCHEMA)
+    Lists all files for a specific Company/Matricula combination
+    Returns files from TRA010, TRA020, TRA050, and evidence folders
     """
     # Handle CORS preflight
     if request.method == 'OPTIONS':
@@ -2340,45 +2348,39 @@ def list_cloud_storage_files(filiacion, session_id, matricula):
                 'cloud_storage_enabled': False
             }), 503
         
-        # Get folder type from query parameter (default: both)
-        folder_type = request.args.get('folder_type', 'all')  # 'dgt', 'evidence', or 'all'
+        # Get fisur filter from query parameter (optional)
+        fisur_filter = request.args.get('fisur')  # TRA010, TRA020, TRA050, evidence, or None for all
         
         files = {
-            'dgt': [],
+            'TRA010': [],
+            'TRA020': [],
+            'TRA050': [],
             'evidence': []
         }
         
-        # List DGT files
-        if folder_type in ['all', 'dgt']:
-            try:
-                dgt_files = storage.list_files(filiacion, session_id, matricula, 'dgt')
-                for file_info in dgt_files:
-                    # Generate signed URL for each file
-                    signed_url = storage.get_signed_url(file_info['path'], expiration_hours=24)
-                    file_info['signed_url'] = signed_url
-                    files['dgt'].append(file_info)
-            except Exception as e:
-                print(f"⚠️ Error listing DGT files: {e}")
+        # If fisur_filter specified, only list that type
+        if fisur_filter:
+            fisur_list = [fisur_filter] if fisur_filter in files.keys() else []
+        else:
+            fisur_list = ['TRA010', 'TRA020', 'TRA050', 'evidence']
         
-        # List Evidence files
-        if folder_type in ['all', 'evidence']:
+        # List files for each fisur type
+        for fisur in fisur_list:
             try:
-                evidence_files = storage.list_files(filiacion, session_id, matricula, 'evidence')
-                for file_info in evidence_files:
-                    # Generate signed URL for each file
-                    signed_url = storage.get_signed_url(file_info['path'], expiration_hours=24)
-                    file_info['signed_url'] = signed_url
-                    files['evidence'].append(file_info)
+                fisur_files = storage.list_files(company_name, matricula, fisur)
+                files[fisur] = fisur_files
             except Exception as e:
-                print(f"⚠️ Error listing evidence files: {e}")
+                print(f"⚠️ Error listing {fisur} files: {e}")
+        
+        # Calculate total count
+        total_count = sum(len(files[k]) for k in files.keys())
         
         return jsonify({
             'success': True,
-            'filiacion': filiacion,
-            'session_id': session_id,
+            'company_name': company_name,
             'matricula': matricula,
             'files': files,
-            'total_count': len(files['dgt']) + len(files['evidence']),
+            'total_count': total_count,
             'cloud_storage_enabled': True
         })
         

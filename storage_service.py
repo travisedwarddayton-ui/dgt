@@ -13,20 +13,18 @@ class CloudStorageService:
     """
     Manages file uploads to Google Cloud Storage
     
-    Folder Structure (Corrected):
+    NEW Folder Structure:
     gs://spain-dgt/
-    └── {filiacion}/               # Document type/identifier (Filiación - e.g., TRA050, TRA010)
-        └── {session_id}/          # User session
-            └── {matricula}/       # Vehicle registration (e.g., 1234ABC)
-                ├── dgt/           # DGT documents (PDFs)
-                │   └── {timestamp}_{filename}.pdf
-                └── evidence/      # Supporting documentation
-                    └── {timestamp}_{filename}.{ext}
+    └── {company_name}/            # Company name (e.g., "AyudasElectricas")
+        └── {matricula}/           # Vehicle registration (e.g., 1234ABC)
+            └── {fisur}/           # Document type (TRA010, TRA020, or TRA050)
+                └── {timestamp}_{filename}.{ext}
     
-    Example:
-    gs://spain-dgt/TRA050/user_abc123/1234ABC/dgt/20260206_143022_vehicle_doc.pdf
-    gs://spain-dgt/TRA050/user_abc123/1234ABC/evidence/20260206_143045_photo1.jpg
-    gs://spain-dgt/TRA010/user_xyz789/5678DEF/dgt/20260206_150030_inspection.pdf
+    Examples:
+    gs://spain-dgt/AyudasElectricas/1234ABC/TRA050/20260207_vehicle_doc.pdf
+    gs://spain-dgt/AyudasElectricas/5678DEF/TRA010/20260207_inspection.pdf
+    gs://spain-dgt/AyudasElectricas/9999XYZ/TRA020/20260207_certificate.pdf
+    gs://spain-dgt/AyudasElectricas/1234ABC/evidence/20260207_damage_photo.jpg
     """
     
     def __init__(self, credentials_path='/opt/flutter/studio-service-account.json'):
@@ -49,296 +47,195 @@ class CloudStorageService:
             self.client = None
             self.bucket = None
     
-    def _sanitize_name(self, name):
+    def upload_document(self, company_name, matricula, fisur, file_data, filename, content_type='application/pdf'):
         """
-        Sanitize name for use as folder name
-        Remove spaces, special characters, convert to uppercase
-        """
-        if not name:
-            return 'UNKNOWN'
-        
-        # Remove spaces and special characters
-        sanitized = ''.join(c for c in name if c.isalnum())
-        return sanitized.upper()
-    
-    def _get_file_extension(self, filename, content_type=None):
-        """Get file extension from filename or content type"""
-        # Try to get extension from filename
-        if '.' in filename:
-            return filename.rsplit('.', 1)[1].lower()
-        
-        # Fallback to content type
-        if content_type:
-            ext = mimetypes.guess_extension(content_type)
-            if ext:
-                return ext.lstrip('.')
-        
-        return 'bin'  # Default binary extension
-    
-    def upload_dgt_pdf(self, filiacion, session_id, matricula, file_data, filename):
-        """
-        Upload DGT PDF document
+        Upload a document to Cloud Storage with new folder structure
         
         Args:
-            filiacion: Document type/identifier (e.g., 'TRA050', 'TRA010', 'TRA020')
-            session_id: User session ID
-            matricula: Vehicle registration number (e.g., '1234ABC')
-            file_data: File bytes or base64 string
-            filename: Original filename
+            company_name (str): Company name (e.g., "AyudasElectricas")
+            matricula (str): Vehicle registration plate (e.g., "1234ABC")
+            fisur (str): Document type - must be one of: TRA010, TRA020, TRA050, or 'evidence'
+            file_data (bytes): File content as bytes
+            filename (str): Original filename
+            content_type (str): MIME type of the file
         
         Returns:
-            dict: {
-                'success': bool,
-                'storage_path': str,
-                'public_url': str,
-                'signed_url': str,
-                'bucket': str
-            }
+            dict: Upload result with storage path and URLs
         """
+        if not self.bucket:
+            raise Exception("Cloud Storage not initialized")
+        
+        # Validate fisur
+        valid_fisur = ['TRA010', 'TRA020', 'TRA050', 'evidence']
+        if fisur not in valid_fisur:
+            raise ValueError(f"Invalid fisur: {fisur}. Must be one of: {', '.join(valid_fisur)}")
+        
         try:
-            # Decode base64 if needed
+            # Generate timestamp
+            timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+            
+            # Clean filename (remove any path components)
+            clean_filename = os.path.basename(filename)
+            
+            # Build path: {company}/{matricula}/{fisur}/{timestamp}_{filename}
+            blob_path = f"{company_name}/{matricula}/{fisur}/{timestamp}_{clean_filename}"
+            
+            # Upload file
+            blob = self.bucket.blob(blob_path)
+            
+            # If file_data is a string (Base64), decode it
             if isinstance(file_data, str):
+                if 'base64,' in file_data:
+                    file_data = file_data.split('base64,')[1]
                 file_data = base64.b64decode(file_data)
             
-            # Sanitize inputs
-            clean_filiacion = self._sanitize_name(filiacion) if filiacion else 'GENERAL'
-            clean_matricula = self._sanitize_name(matricula)
-            
-            # Generate timestamp
-            timestamp = datetime.utcnow().strftime('%Y%m%d_%H%M%S')
-            
-            # Build storage path: filiacion/session/matricula/dgt/file
-            storage_path = f"{clean_filiacion}/{session_id}/{clean_matricula}/dgt/{timestamp}_{filename}"
-            
-            # Upload to Cloud Storage
-            blob = self.bucket.blob(storage_path)
-            blob.upload_from_string(file_data, content_type='application/pdf')
-            
-            # Generate signed URL (valid for 7 days)
-            signed_url = blob.generate_signed_url(
-                version="v4",
-                expiration=timedelta(days=7),
-                method="GET"
-            )
-            
-            return {
-                'success': True,
-                'storage_path': storage_path,
-                'public_url': blob.public_url,
-                'signed_url': signed_url,
-                'bucket': self.bucket_name
-            }
-            
-        except Exception as e:
-            print(f"❌ Failed to upload DGT PDF: {e}")
-            return {
-                'success': False,
-                'error': str(e)
-            }
-    
-    def upload_evidence(self, filiacion, session_id, matricula, file_data, filename, content_type='image/jpeg'):
-        """
-        Upload supporting evidence (photos, documents)
-        
-        Args:
-            filiacion: Document type/identifier (e.g., 'TRA050', 'TRA010', 'TRA020')
-            session_id: User session ID
-            matricula: Vehicle registration number (e.g., '1234ABC')
-            file_data: File bytes or base64 string
-            filename: Original filename
-            content_type: MIME type of the file
-        
-        Returns:
-            dict: {
-                'success': bool,
-                'storage_path': str,
-                'public_url': str,
-                'signed_url': str,
-                'bucket': str
-            }
-        """
-        try:
-            # Decode base64 if needed
-            if isinstance(file_data, str):
-                file_data = base64.b64decode(file_data)
-            
-            # Sanitize inputs
-            clean_filiacion = self._sanitize_name(filiacion) if filiacion else 'GENERAL'
-            clean_matricula = self._sanitize_name(matricula)
-            
-            # Generate timestamp
-            timestamp = datetime.utcnow().strftime('%Y%m%d_%H%M%S')
-            
-            # Get file extension
-            ext = self._get_file_extension(filename, content_type)
-            
-            # Build storage path: filiacion/session/matricula/evidence/file
-            storage_path = f"{clean_filiacion}/{session_id}/{clean_matricula}/evidence/{timestamp}_{filename}"
-            
-            # Upload to Cloud Storage
-            blob = self.bucket.blob(storage_path)
             blob.upload_from_string(file_data, content_type=content_type)
             
-            # Generate signed URL (valid for 7 days)
+            # Generate signed URL (7 days expiration)
             signed_url = blob.generate_signed_url(
-                version="v4",
+                version='v4',
                 expiration=timedelta(days=7),
-                method="GET"
+                method='GET'
             )
             
-            return {
+            result = {
                 'success': True,
-                'storage_path': storage_path,
-                'public_url': blob.public_url,
+                'storage_path': blob_path,
+                'full_path': f'gs://{self.bucket_name}/{blob_path}',
+                'public_url': f'https://storage.googleapis.com/{self.bucket_name}/{blob_path}',
                 'signed_url': signed_url,
-                'bucket': self.bucket_name
+                'bucket': self.bucket_name,
+                'company': company_name,
+                'matricula': matricula,
+                'fisur': fisur
             }
+            
+            print(f"✅ Uploaded: {blob_path}")
+            return result
             
         except Exception as e:
-            print(f"❌ Failed to upload evidence: {e}")
-            return {
-                'success': False,
-                'error': str(e)
-            }
+            print(f"❌ Upload failed: {e}")
+            raise
     
-    def list_files(self, filiacion=None, session_id=None, matricula=None, folder_type=None):
+    def list_files(self, company_name, matricula, fisur=None):
         """
-        List files with flexible filtering
+        List files for a specific company/matricula/fisur
         
         Args:
-            filiacion: Optional document type filter (e.g., 'TRA050')
-            session_id: Optional session ID filter
-            matricula: Optional vehicle registration filter (e.g., '1234ABC')
-            folder_type: Optional folder filter ('dgt' or 'evidence')
+            company_name (str): Company name
+            matricula (str): Vehicle registration
+            fisur (str, optional): Document type filter (TRA010, TRA020, TRA050, evidence)
         
         Returns:
-            list: List of file metadata dicts
+            list: List of file information dictionaries
         """
+        if not self.bucket:
+            raise Exception("Cloud Storage not initialized")
+        
         try:
-            # Build prefix based on provided filters
-            prefix_parts = []
-            
-            if filiacion:
-                prefix_parts.append(self._sanitize_name(filiacion))
-            
-            if session_id:
-                prefix_parts.append(session_id)
-            
-            if matricula:
-                prefix_parts.append(self._sanitize_name(matricula))
-            
-            if folder_type:
-                prefix_parts.append(folder_type)
-            
-            # Build prefix path
-            if prefix_parts:
-                prefix = '/'.join(prefix_parts) + '/'
+            # Build prefix
+            if fisur:
+                prefix = f"{company_name}/{matricula}/{fisur}/"
             else:
-                prefix = ''
+                prefix = f"{company_name}/{matricula}/"
             
-            # List blobs
             blobs = self.bucket.list_blobs(prefix=prefix)
             
             files = []
             for blob in blobs:
-                files.append({
-                    'name': blob.name,
+                # Skip directory markers
+                if blob.name.endswith('/'):
+                    continue
+                
+                # Generate signed URL
+                signed_url = blob.generate_signed_url(
+                    version='v4',
+                    expiration=timedelta(days=7),
+                    method='GET'
+                )
+                
+                file_info = {
+                    'name': os.path.basename(blob.name),
+                    'path': f'gs://{self.bucket_name}/{blob.name}',
+                    'full_path': blob.name,
                     'size': blob.size,
                     'content_type': blob.content_type,
                     'created': blob.time_created.isoformat() if blob.time_created else None,
                     'updated': blob.updated.isoformat() if blob.updated else None,
-                    'public_url': blob.public_url
-                })
+                    'signed_url': signed_url
+                }
+                files.append(file_info)
             
             return files
             
         except Exception as e:
-            print(f"❌ Failed to list files: {e}")
-            return []
+            print(f"❌ List files failed: {e}")
+            raise
     
     def delete_file(self, storage_path):
         """
         Delete a file from Cloud Storage
         
         Args:
-            storage_path: Full path to file in bucket
+            storage_path (str): Path to file (e.g., "company/1234ABC/TRA050/file.pdf")
         
         Returns:
-            bool: Success status
+            bool: True if successful
         """
+        if not self.bucket:
+            raise Exception("Cloud Storage not initialized")
+        
         try:
             blob = self.bucket.blob(storage_path)
             blob.delete()
+            print(f"✅ Deleted: {storage_path}")
             return True
+            
         except Exception as e:
-            print(f"❌ Failed to delete file: {e}")
-            return False
+            print(f"❌ Delete failed: {e}")
+            raise
     
-    def get_signed_url(self, storage_path, expiration_hours=24):
+    def get_signed_url(self, storage_path, expiration_hours=168):
         """
-        Generate a signed URL for private file access
+        Get a signed URL for a file
         
         Args:
-            storage_path: Full path to file in bucket
-            expiration_hours: URL validity in hours
+            storage_path (str): Path to file
+            expiration_hours (int): URL expiration in hours (default: 168 = 7 days)
         
         Returns:
-            str: Signed URL or None
+            str: Signed URL
         """
+        if not self.bucket:
+            raise Exception("Cloud Storage not initialized")
+        
         try:
+            # Remove gs:// prefix if present
+            if storage_path.startswith('gs://'):
+                storage_path = storage_path.replace(f'gs://{self.bucket_name}/', '')
+            
             blob = self.bucket.blob(storage_path)
-            url = blob.generate_signed_url(
-                version="v4",
+            
+            signed_url = blob.generate_signed_url(
+                version='v4',
                 expiration=timedelta(hours=expiration_hours),
-                method="GET"
+                method='GET'
             )
-            return url
+            
+            return signed_url
+            
         except Exception as e:
-            print(f"❌ Failed to generate signed URL: {e}")
-            return None
+            print(f"❌ Get signed URL failed: {e}")
+            raise
 
-
-# Example usage and testing
+# Test the service if run directly
 if __name__ == "__main__":
-    print("🧪 Testing Cloud Storage Service...")
-    print()
+    print("🧪 Testing Cloud Storage Service with NEW schema")
+    print("=" * 60)
     
-    # Initialize service
-    service = CloudStorageService()
-    
-    # Test upload DGT PDF
-    print("📄 Test 1: Upload DGT PDF")
-    test_pdf = b"This is a test PDF content"
-    result = service.upload_dgt_pdf(
-        filiacion="TRA050",
-        session_id="test_session_123",
-        matricula="1234ABC",
-        file_data=test_pdf,
-        filename="vehicle_registration.pdf"
-    )
-    print(f"   Result: {result}")
-    print()
-    
-    # Test upload evidence
-    print("📸 Test 2: Upload Evidence Photo")
-    test_image = b"This is a test image content"
-    result = service.upload_evidence(
-        filiacion="TRA050",
-        session_id="test_session_123",
-        matricula="1234ABC",
-        file_data=test_image,
-        filename="photo_evidence.jpg",
-        content_type="image/jpeg"
-    )
-    print(f"   Result: {result}")
-    print()
-    
-    # Test list files
-    print("📋 Test 3: List Files")
-    files = service.list_files(filiacion="TRA050", matricula="1234ABC")
-    print(f"   Found {len(files)} file(s)")
-    for f in files:
-        print(f"   - {f['name']} ({f['size']} bytes)")
-    print()
-    
-    print("✅ Cloud Storage Service tests complete!")
+    try:
+        storage = CloudStorageService()
+        print("✅ Cloud Storage service initialized")
+        
+    except Exception as e:
+        print(f"❌ Error: {e}")

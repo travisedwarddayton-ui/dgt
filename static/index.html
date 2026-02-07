@@ -2352,6 +2352,7 @@
                 // 💾 Save to backend database with user association AND Cloud Storage
                 try {
                     const result = await savePdfDataToBackend({
+                        company_name: 'AyudasElectricas',  // ← NEW: Company name
                         session_id: SESSION_ID,
                         user_id: currentUser?.uid,
                         email: currentUser?.email,
@@ -2361,7 +2362,7 @@
                         filename: file.name,
                         filesize: file.size,
                         pdf_data: pdfBase64,  // ← CRITICAL: Send PDF for Cloud Storage
-                        filiacion: 'TRA050'   // ← CRITICAL: Document type for folder structure
+                        filiacion: 'TRA050'   // ← Document type (TRA010, TRA020, or TRA050)
                     });
                     console.log('✅ PDF data saved to backend with user association');
                     
@@ -2549,9 +2550,10 @@
                         user_email: evidence.user_email,
                         user_id: evidence.user_id,
                         filename: evidence.filename,
+                        company_name: 'AyudasElectricas',  // ← NEW: Company name
                         file_type: evidence.type,
                         matricula: evidence.matricula,
-                        filiacion: 'TRA050',  // ← CRITICAL: Document type for Cloud Storage folder structure
+                        filiacion: 'TRA050',  // ← Document type (TRA010, TRA020, TRA050)
                         document_id: evidence.document_id,
                         timestamp: evidence.timestamp,
                         file_data: evidence.fileData,

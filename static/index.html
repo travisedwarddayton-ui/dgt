@@ -2304,6 +2304,13 @@
                 const arrayBuffer = await file.arrayBuffer();
                 const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
                 
+                // Convert PDF to Base64 for Cloud Storage upload
+                const pdfBase64 = await new Promise((resolve) => {
+                    const reader = new FileReader();
+                    reader.onloadend = () => resolve(reader.result);
+                    reader.readAsDataURL(file);
+                });
+                
                 // Extract text from all pages
                 let fullText = '';
                 for (let i = 1; i <= pdf.numPages; i++) {
@@ -2342,9 +2349,9 @@
                     console.warn('Could not save to localStorage:', e);
                 }
                 
-                // 💾 Save to backend database with user association
+                // 💾 Save to backend database with user association AND Cloud Storage
                 try {
-                    await savePdfDataToBackend({
+                    const result = await savePdfDataToBackend({
                         session_id: SESSION_ID,
                         user_id: currentUser?.uid,
                         email: currentUser?.email,
@@ -2352,9 +2359,19 @@
                         is_authenticated: !!currentUser,
                         vehicles: vehicles,
                         filename: file.name,
-                        filesize: file.size
+                        filesize: file.size,
+                        pdf_data: pdfBase64,  // ← CRITICAL: Send PDF for Cloud Storage
+                        filiacion: 'TRA050'   // ← CRITICAL: Document type for folder structure
                     });
                     console.log('✅ PDF data saved to backend with user association');
+                    
+                    // Log Cloud Storage status
+                    if (result && result.cloud_storage_enabled) {
+                        console.log('☁️ Cloud Storage: ENABLED');
+                        console.log('📤 PDF uploaded to:', result.cloud_storage_urls);
+                    } else {
+                        console.log('⚠️ Cloud Storage: NOT ENABLED (metadata only)');
+                    }
                 } catch (backendError) {
                     console.warn('⚠️ Could not save to backend (continuing anyway):', backendError);
                 }
@@ -2534,6 +2551,7 @@
                         filename: evidence.filename,
                         file_type: evidence.type,
                         matricula: evidence.matricula,
+                        filiacion: 'TRA050',  // ← CRITICAL: Document type for Cloud Storage folder structure
                         document_id: evidence.document_id,
                         timestamp: evidence.timestamp,
                         file_data: evidence.fileData,
@@ -2552,6 +2570,14 @@
                 const result = await response.json();
                 if (result.success) {
                     console.log('✅ Evidence saved to backend:', result);
+                    
+                    // Log Cloud Storage status
+                    if (result.cloud_storage_enabled) {
+                        console.log('☁️ Cloud Storage: ENABLED');
+                        console.log('📸 Evidence uploaded to:', result.cloud_storage_path);
+                    } else {
+                        console.log('⚠️ Cloud Storage: NOT ENABLED (metadata only)');
+                    }
                 } else {
                     throw new Error(result.error || 'Failed to save evidence');
                 }

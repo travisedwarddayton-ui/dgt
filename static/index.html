@@ -2701,33 +2701,49 @@
             // Look for "Filiación:" or "DATOS DEL TITULAR" section
             const lines = text.split('\n');
             
+            console.log(`📄 Scanning ${lines.length} lines for company name...`);
+            
             for (let i = 0; i < lines.length; i++) {
                 const line = lines[i].trim();
                 
-                // Pattern 1: "Filiación: COMPANY NAME"
-                if (line.includes('Filiación:')) {
-                    const companyName = line.split('Filiación:')[1]?.trim();
+                // Pattern 1: "Filiación: COMPANY NAME" (check this FIRST)
+                if (line.includes('Filiación:') || line.includes('Filiacion:')) {
+                    const companyName = line.split(/Filiación:|Filiacion:/)[1]?.trim();
                     if (companyName && companyName.length > 3) {
-                        return companyName.split('Cotitulares')[0].trim();  // Remove "Cotitulares" if present
+                        const cleaned = companyName.split('Cotitulares')[0].trim();
+                        console.log(`✅ Found company via Pattern 1 (Filiación:): "${cleaned}"`);
+                        return cleaned;
                     }
                 }
                 
-                // Pattern 2: Line after "DATOS DEL TITULAR"
+                // Pattern 2: "Nombre:" or "Razón Social:" (check this SECOND)
+                if (line.includes('Nombre:') || line.includes('Razón Social:') || line.includes('Razon Social:')) {
+                    const companyName = line.split(/Nombre:|Razón Social:|Razon Social:/)[1]?.trim();
+                    if (companyName && companyName.length > 3) {
+                        console.log(`✅ Found company via Pattern 2 (Nombre:): "${companyName}"`);
+                        return companyName;
+                    }
+                }
+            }
+            
+            // Pattern 3: DATOS DEL TITULAR (only if Patterns 1-2 failed)
+            // This is a fallback pattern that looks for company name after "DATOS DEL TITULAR"
+            for (let i = 0; i < lines.length; i++) {
+                const line = lines[i].trim();
                 if (line.includes('DATOS DEL TITULAR')) {
-                    // Company name is typically on the next line
-                    if (i + 1 < lines.length) {
-                        const nextLine = lines[i + 1].trim();
-                        if (nextLine && nextLine.length > 3 && !nextLine.includes('Cotitulares')) {
+                    // Skip lines that have "Filiación:" (those should be caught by Pattern 1)
+                    for (let j = i + 1; j < Math.min(i + 5, lines.length); j++) {
+                        const nextLine = lines[j].trim();
+                        // Skip empty lines and lines with field labels
+                        if (nextLine.length > 3 && 
+                            !nextLine.includes('Filiación:') && 
+                            !nextLine.includes('Filiacion:') &&
+                            !nextLine.includes('Cotitulares') &&
+                            !nextLine.includes('Nombre:') &&
+                            !nextLine.match(/^\d+$/)) {  // Skip lines that are just numbers
+                            console.log(`✅ Found company via Pattern 3 (after DATOS DEL TITULAR): "${nextLine}"`);
                             return nextLine;
                         }
-                    }
-                }
-                
-                // Pattern 3: Look for "Nombre:" or "Razón Social:"
-                if (line.includes('Nombre:') || line.includes('Razón Social:')) {
-                    const companyName = line.split(/Nombre:|Razón Social:/)[1]?.trim();
-                    if (companyName && companyName.length > 3) {
-                        return companyName;
                     }
                 }
             }
